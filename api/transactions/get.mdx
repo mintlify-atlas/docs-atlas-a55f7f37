@@ -1,0 +1,423 @@
+---
+title: Get Transaction
+api: GET /transactions/:id
+---
+
+Retrieve a single transaction by its unique ID.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique transaction ID (e.g., `txn_a1b2c3d4e5f6`).
+</ParamField>
+
+## Response
+
+<ResponseField name="transaction_id" type="string">
+  Unique identifier for the transaction.
+</ResponseField>
+
+<ResponseField name="parent_transaction" type="string">
+  ID of parent transaction if this is part of a distribution.
+</ResponseField>
+
+<ResponseField name="source" type="string">
+  Source balance ID.
+</ResponseField>
+
+<ResponseField name="destination" type="string">
+  Destination balance ID.
+</ResponseField>
+
+<ResponseField name="reference" type="string">
+  Unique reference identifier.
+</ResponseField>
+
+<ResponseField name="amount" type="number">
+  Transaction amount in major currency units.
+</ResponseField>
+
+<ResponseField name="precise_amount" type="string">
+  Transaction amount in minor units as a big integer string.
+</ResponseField>
+
+<ResponseField name="amount_string" type="string">
+  String representation of the amount for display.
+</ResponseField>
+
+<ResponseField name="precision" type="number">
+  Precision multiplier used for amount calculations.
+</ResponseField>
+
+<ResponseField name="rate" type="number">
+  Exchange rate applied to the transaction.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Three-letter ISO currency code.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Human-readable description.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Current transaction status:
+  - `QUEUED` - Pending processing
+  - `APPLIED` - Successfully processed
+  - `SCHEDULED` - Scheduled for future processing
+  - `INFLIGHT` - Pending commitment
+  - `VOID` - Voided inflight transaction
+  - `COMMIT` - Committed inflight transaction
+  - `REJECTED` - Failed validation or processing
+</ResponseField>
+
+<ResponseField name="hash" type="string">
+  Cryptographic hash for integrity verification.
+</ResponseField>
+
+<ResponseField name="allow_overdraft" type="boolean">
+  Whether overdraft was allowed.
+</ResponseField>
+
+<ResponseField name="overdraft_limit" type="number">
+  Maximum allowed negative balance.
+</ResponseField>
+
+<ResponseField name="inflight" type="boolean">
+  Whether this is an inflight transaction.
+</ResponseField>
+
+<ResponseField name="skip_queue" type="boolean">
+  Whether transaction was processed synchronously.
+</ResponseField>
+
+<ResponseField name="atomic" type="boolean">
+  Whether transaction is part of an atomic batch.
+</ResponseField>
+
+<ResponseField name="sources" type="array">
+  Source distributions if this is a multi-source transaction.
+</ResponseField>
+
+<ResponseField name="destinations" type="array">
+  Destination distributions if this is a multi-destination transaction.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp when transaction was created.
+</ResponseField>
+
+<ResponseField name="scheduled_for" type="string">
+  ISO 8601 timestamp for scheduled processing.
+</ResponseField>
+
+<ResponseField name="effective_date" type="string">
+  ISO 8601 timestamp of effective date for accounting.
+</ResponseField>
+
+<ResponseField name="inflight_expiry_date" type="string">
+  ISO 8601 timestamp when inflight transaction expires.
+</ResponseField>
+
+<ResponseField name="meta_data" type="object">
+  Custom key-value metadata.
+</ResponseField>
+
+<ResponseExample>
+```json Applied Transaction
+{
+  "transaction_id": "txn_a1b2c3d4e5f6",
+  "source": "bln_src123",
+  "destination": "bln_dst456",
+  "reference": "order-12345",
+  "amount": 100.50,
+  "precise_amount": "10050",
+  "precision": 100,
+  "rate": 1.0,
+  "currency": "USD",
+  "description": "Payment for order #12345",
+  "status": "APPLIED",
+  "hash": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "allow_overdraft": false,
+  "overdraft_limit": 0,
+  "inflight": false,
+  "skip_queue": false,
+  "atomic": false,
+  "created_at": "2024-01-15T10:30:00Z",
+  "effective_date": "2024-01-15T10:30:00Z",
+  "meta_data": {
+    "customer_id": "cust_123",
+    "order_id": "order-12345"
+  }
+}
+```
+
+```json Inflight Transaction
+{
+  "transaction_id": "txn_b7c8d9e0f1g2",
+  "source": "bln_card123",
+  "destination": "bln_merchant456",
+  "reference": "auth-67890",
+  "amount": 50.00,
+  "precise_amount": "5000",
+  "precision": 100,
+  "currency": "USD",
+  "description": "Card authorization",
+  "status": "INFLIGHT",
+  "hash": "a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8",
+  "inflight": true,
+  "inflight_expiry_date": "2024-01-20T10:30:00Z",
+  "created_at": "2024-01-15T10:30:00Z",
+  "meta_data": {
+    "card_last4": "4242",
+    "merchant_name": "Coffee Shop"
+  }
+}
+```
+
+```json Distribution Transaction
+{
+  "transaction_id": "txn_parent123",
+  "source": "bln_revenue",
+  "reference": "split-payment-001",
+  "amount": 1000.00,
+  "precise_amount": "100000",
+  "precision": 100,
+  "currency": "USD",
+  "description": "Revenue distribution",
+  "status": "APPLIED",
+  "hash": "1a2b3c4d5e6f7g8h9i0j",
+  "destinations": [
+    {
+      "identifier": "bln_fees",
+      "distribution": "10%",
+      "transaction_id": "txn_child1"
+    },
+    {
+      "identifier": "bln_partner",
+      "distribution": "30%",
+      "transaction_id": "txn_child2"
+    },
+    {
+      "identifier": "bln_company",
+      "distribution": "left",
+      "transaction_id": "txn_child3"
+    }
+  ],
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json Rejected Transaction
+{
+  "transaction_id": "txn_rejected123",
+  "source": "bln_insufficient",
+  "destination": "bln_dst789",
+  "reference": "failed-txn-001",
+  "amount": 500.00,
+  "precise_amount": "50000",
+  "precision": 100,
+  "currency": "USD",
+  "description": "Failed transaction",
+  "status": "REJECTED",
+  "hash": "rejected_hash_123",
+  "created_at": "2024-01-15T10:30:00Z",
+  "meta_data": {
+    "blnk_rejection_reason": "insufficient balance in source account"
+  }
+}
+```
+</ResponseExample>
+
+<RequestExample>
+```bash cURL
+curl -X GET https://api.blnkfinance.com/transactions/txn_a1b2c3d4e5f6 \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript Node.js
+const response = await fetch(
+  'https://api.blnkfinance.com/transactions/txn_a1b2c3d4e5f6',
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+
+const transaction = await response.json();
+console.log(transaction);
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://api.blnkfinance.com/transactions/txn_a1b2c3d4e5f6',
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+
+transaction = response.json()
+print(transaction)
+```
+
+```go Go
+req, _ := http.NewRequest("GET", 
+    "https://api.blnkfinance.com/transactions/txn_a1b2c3d4e5f6", nil)
+req.Header.Set("Authorization", "Bearer YOUR_API_KEY")
+
+client := &http.Client{}
+resp, err := client.Do(req)
+```
+</RequestExample>
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong.
+</ResponseField>
+
+### Common Errors
+
+**400 Bad Request**
+
+```json
+{
+  "error": "id is required. pass id in the route /:id"
+}
+```
+
+Returned when the transaction ID is missing from the URL path.
+
+**400 Bad Request**
+
+```json
+{
+  "error": "transaction not found"
+}
+```
+
+Returned when no transaction exists with the specified ID.
+
+## Use Cases
+
+### Check Transaction Status
+
+Poll this endpoint to monitor transaction processing:
+
+```javascript
+async function waitForTransaction(txnId) {
+  let status = 'QUEUED';
+  
+  while (status === 'QUEUED' || status === 'SCHEDULED') {
+    const txn = await getTransaction(txnId);
+    status = txn.status;
+    
+    if (status === 'APPLIED') {
+      console.log('Transaction completed');
+      return txn;
+    }
+    
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+}
+```
+
+### Verify Transaction Details
+
+Retrieve full transaction details for reconciliation:
+
+```python
+def reconcile_transaction(reference):
+    # First get by reference
+    txn = get_transaction_by_reference(reference)
+    
+    # Then get full details by ID
+    full_txn = get_transaction(txn['transaction_id'])
+    
+    # Verify amounts match
+    assert full_txn['amount'] == expected_amount
+    assert full_txn['status'] == 'APPLIED'
+```
+
+### Retrieve Distribution Details
+
+Get parent and child transaction relationships:
+
+```javascript
+async function getFullDistribution(parentId) {
+  const parent = await getTransaction(parentId);
+  
+  if (parent.destinations) {
+    // Fetch all child transactions
+    const children = await Promise.all(
+      parent.destinations.map(d => 
+        getTransaction(d.transaction_id)
+      )
+    );
+    
+    return { parent, children };
+  }
+}
+```
+
+### Monitor Inflight Transactions
+
+Check inflight status and expiry:
+
+```python
+def check_inflight_expiry(txn_id):
+    txn = get_transaction(txn_id)
+    
+    if txn['inflight']:
+        expiry = datetime.fromisoformat(txn['inflight_expiry_date'])
+        now = datetime.now(timezone.utc)
+        
+        if now > expiry:
+            print(f"Transaction {txn_id} has expired")
+        else:
+            remaining = (expiry - now).total_seconds()
+            print(f"Expires in {remaining} seconds")
+```
+
+## Response Field Details
+
+### Amount Fields
+
+The response includes three amount representations:
+
+- **amount** (number): Float representation in major units (e.g., `100.50`)
+- **precise_amount** (string): Exact value in minor units (e.g., `"10050"`)
+- **amount_string** (string): Formatted display string
+
+Always use `precise_amount` for calculations to avoid floating-point errors.
+
+### Status Field
+
+The `status` field indicates the transaction lifecycle stage:
+
+- **QUEUED**: Created and waiting for processing
+- **APPLIED**: Successfully processed and balances updated
+- **SCHEDULED**: Waiting for `scheduled_for` date
+- **INFLIGHT**: Funds reserved, awaiting commit/void
+- **COMMIT**: Inflight transaction committed (becomes APPLIED)
+- **VOID**: Inflight transaction cancelled
+- **REJECTED**: Failed validation or processing
+
+### Hash Field
+
+The `hash` is a cryptographic hash of the transaction data used for:
+
+- Integrity verification
+- Detecting tampering
+- Audit trails
+
+The hash is automatically generated when the transaction is created.
+
+## Related Endpoints
+
+- [Get Transaction by Reference](/api/transactions/get-by-reference) - Lookup by custom reference
+- [List Transactions](/api/transactions/list) - Query multiple transactions
+- [Filter Transactions](/api/transactions/filter) - Advanced filtering
+- [Transaction Lineage](/api/transactions/lineage) - View fund flow history

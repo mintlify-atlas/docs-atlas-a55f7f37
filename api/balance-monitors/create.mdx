@@ -1,0 +1,222 @@
+---
+title: Create Balance Monitor
+description: Set up automated alerts when balance conditions are met
+api: POST /balance-monitors
+---
+
+Balance monitors allow you to set up automated alerts that trigger webhooks when specific balance conditions are met. This is useful for monitoring account balances, detecting low balance situations, or tracking when balances exceed certain thresholds.
+
+## Request Body
+
+<ParamField body="balance_id" type="string" required>
+  The ID of the balance to monitor
+</ParamField>
+
+<ParamField body="condition" type="object" required>
+  The alert condition that triggers the webhook when met
+  
+  <Expandable title="Condition Properties">
+    <ParamField body="field" type="string" required>
+      The balance field to monitor. Available options:
+      - `balance` - The net balance (credits - debits)
+      - `debit_balance` - Total debits on the balance
+      - `credit_balance` - Total credits on the balance
+      - `inflight_balance` - Balance of pending transactions
+      - `inflight_debit_balance` - Pending debit transactions
+      - `inflight_credit_balance` - Pending credit transactions
+    </ParamField>
+    
+    <ParamField body="operator" type="string" required>
+      The comparison operator. Supported operators:
+      - `>` - Greater than
+      - `<` - Less than
+      - `>=` - Greater than or equal to
+      - `<=` - Less than or equal to
+      - `==` - Equal to
+      - `!=` - Not equal to
+    </ParamField>
+    
+    <ParamField body="value" type="float" required>
+      The threshold value to compare against (in decimal format)
+    </ParamField>
+    
+    <ParamField body="precision" type="float" required>
+      The currency precision multiplier (e.g., 100 for cents, 1000 for 3 decimal places)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="call_back_url" type="string" required>
+  The webhook URL to call when the condition is met
+</ParamField>
+
+<ParamField body="meta_data" type="object">
+  Additional metadata to associate with the monitor
+</ParamField>
+
+## Response
+
+<ResponseField name="monitor_id" type="string">
+  Unique identifier for the balance monitor
+</ResponseField>
+
+<ResponseField name="balance_id" type="string">
+  The ID of the monitored balance
+</ResponseField>
+
+<ResponseField name="condition" type="object">
+  The alert condition configuration
+  
+  <Expandable title="Condition Fields">
+    <ResponseField name="field" type="string">
+      The monitored balance field
+    </ResponseField>
+    
+    <ResponseField name="operator" type="string">
+      The comparison operator
+    </ResponseField>
+    
+    <ResponseField name="value" type="float">
+      The threshold value
+    </ResponseField>
+    
+    <ResponseField name="precision" type="float">
+      The currency precision multiplier
+    </ResponseField>
+    
+    <ResponseField name="precise_value" type="string">
+      The precise internal value as a big integer string
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Optional description of the monitor
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Timestamp when the monitor was created (ISO 8601 format)
+</ResponseField>
+
+## Webhook Callback
+
+When the monitor condition is met, Blnk sends a POST request to your `call_back_url` with the following payload:
+
+```json Example Webhook Payload
+{
+  "event": "balance.monitor",
+  "payload": {
+    "monitor_id": "mon_1234567890",
+    "balance_id": "bln_0987654321",
+    "condition": {
+      "field": "balance",
+      "operator": "<",
+      "value": 100.00,
+      "precision": 100,
+      "precise_value": "10000"
+    },
+    "description": "Low balance alert",
+    "created_at": "2024-01-15T10:30:00Z"
+  }
+}
+```
+
+<RequestExample>
+```json Low Balance Alert
+{
+  "balance_id": "bln_0987654321",
+  "condition": {
+    "field": "balance",
+    "operator": "<",
+    "value": 100.00,
+    "precision": 100
+  },
+  "call_back_url": "https://api.example.com/webhooks/low-balance",
+  "meta_data": {
+    "alert_type": "low_balance",
+    "notify_email": "alerts@example.com"
+  }
+}
+```
+
+```json High Balance Alert
+{
+  "balance_id": "bln_0987654321",
+  "condition": {
+    "field": "credit_balance",
+    "operator": ">",
+    "value": 10000.00,
+    "precision": 100
+  },
+  "call_back_url": "https://api.example.com/webhooks/high-balance"
+}
+```
+
+```json Exact Balance Match
+{
+  "balance_id": "bln_0987654321",
+  "condition": {
+    "field": "balance",
+    "operator": "==",
+    "value": 0.00,
+    "precision": 100
+  },
+  "call_back_url": "https://api.example.com/webhooks/zero-balance",
+  "meta_data": {
+    "alert_name": "Zero Balance Detector"
+  }
+}
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201 - Created
+{
+  "monitor_id": "mon_1234567890",
+  "balance_id": "bln_0987654321",
+  "condition": {
+    "field": "balance",
+    "operator": "<",
+    "value": 100,
+    "precision": 100,
+    "precise_value": "10000"
+  },
+  "description": "",
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json 400 - Validation Error
+{
+  "errors": "balance_id is required"
+}
+```
+
+```json 400 - Invalid Field
+{
+  "errors": "field: must be a valid value"
+}
+```
+</ResponseExample>
+
+## Use Cases
+
+### Low Balance Alerts
+Monitor when account balances fall below a minimum threshold to prevent overdrafts or insufficient funds.
+
+### High Balance Notifications
+Track when balances exceed certain amounts for compliance or operational purposes.
+
+### Zero Balance Detection
+Detect when accounts reach exactly zero for automated account closure or archival.
+
+### Inflight Transaction Monitoring
+Monitor pending transactions to manage liquidity and risk exposure.
+
+## Notes
+
+- The monitor checks conditions automatically after each transaction that affects the balance
+- Webhooks are sent asynchronously when conditions are met
+- The same balance can have multiple monitors with different conditions
+- Use `precision` to ensure accurate decimal handling (e.g., 100 for 2 decimal places, 1000 for 3 decimal places)
+- The `precise_value` in responses is the internal representation used for exact comparisons

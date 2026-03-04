@@ -1,0 +1,228 @@
+---
+title: "Ledgers"
+description: "Organize and manage balances with ledgers in Blnk"
+---
+
+## What are ledgers?
+
+Ledgers are containers that organize and group related balances in your Blnk implementation. Think of a ledger as a financial book that holds multiple account balances. Each ledger represents a logical grouping of balances, such as all customer wallets, merchant accounts, or internal operational accounts.
+
+Ledgers help you:
+
+- **Organize balances** by business function, customer segment, or product type
+- **Isolate financial operations** for different parts of your application
+- **Track and report** on specific groups of balances
+- **Apply different rules** or configurations to different balance groups
+
+## Ledger structure
+
+The Ledger model in Blnk contains the following fields:
+
+<ParamField path="ledger_id" type="string">
+  Unique identifier for the ledger (auto-generated)
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  Human-readable name for the ledger
+</ParamField>
+
+<ParamField path="created_at" type="timestamp">
+  When the ledger was created
+</ParamField>
+
+<ParamField path="meta_data" type="object">
+  Custom metadata for storing additional information about the ledger
+</ParamField>
+
+### Example ledger object
+
+```json
+{
+  "ledger_id": "ldg_abc123def456",
+  "name": "Customer Wallets",
+  "created_at": "2024-03-04T10:30:00Z",
+  "meta_data": {
+    "project_id": "proj_123",
+    "region": "us-east",
+    "environment": "production"
+  }
+}
+```
+
+## Creating a ledger
+
+You can create a ledger by sending a POST request to the `/ledgers` endpoint:
+
+```bash
+curl -X POST http://localhost:5001/ledgers \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Customer Wallets",
+    "meta_data": {
+      "project_id": "proj_123"
+    }
+  }'
+```
+
+<Accordion title="Response">
+```json
+{
+  "ledger_id": "ldg_abc123def456",
+  "name": "Customer Wallets",
+  "created_at": "2024-03-04T10:30:00Z",
+  "meta_data": {
+    "project_id": "proj_123"
+  }
+}
+```
+</Accordion>
+
+## Organizing balances with ledgers
+
+Once you have a ledger, you can create balances within it. Each balance must belong to exactly one ledger. This relationship helps you organize your financial structure.
+
+### Common ledger patterns
+
+<CardGroup cols={2}>
+  <Card title="Customer ledger" icon="users">
+    Group all customer wallet balances for easy tracking and reporting
+  </Card>
+  <Card title="Merchant ledger" icon="store">
+    Separate merchant settlement accounts from customer balances
+  </Card>
+  <Card title="Internal ledger" icon="building">
+    Track operational accounts like fees, escrow, or reserves
+  </Card>
+  <Card title="Currency ledger" icon="money-bill">
+    Organize balances by currency for multi-currency operations
+  </Card>
+</CardGroup>
+
+### Example: Multi-ledger setup
+
+```bash
+# Create customer wallet ledger
+curl -X POST http://localhost:5001/ledgers \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Customer Wallets"}'
+
+# Create merchant ledger
+curl -X POST http://localhost:5001/ledgers \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Merchant Accounts"}'
+
+# Create internal operations ledger
+curl -X POST http://localhost:5001/ledgers \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Platform Operations"}'
+```
+
+Now you can create balances in each ledger:
+
+```bash
+# Create a customer balance
+curl -X POST http://localhost:5001/balances \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ledger_id": "ldg_customer123",
+    "currency": "USD"
+  }'
+
+# Create a merchant balance
+curl -X POST http://localhost:5001/balances \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ledger_id": "ldg_merchant456",
+    "currency": "USD"
+  }'
+```
+
+## Managing ledgers
+
+### Retrieve a ledger
+
+```bash
+curl http://localhost:5001/ledgers/ldg_abc123def456
+```
+
+### List all ledgers
+
+```bash
+# Get ledgers with pagination
+curl "http://localhost:5001/ledgers?limit=20&offset=0"
+```
+
+### Update a ledger
+
+You can update the name of an existing ledger:
+
+```bash
+curl -X PUT http://localhost:5001/ledgers/ldg_abc123def456 \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Updated Customer Wallets"}'
+```
+
+### Filter ledgers
+
+You can filter ledgers using query parameters:
+
+```bash
+# Filter by name
+curl "http://localhost:5001/ledgers?name_eq=Customer%20Wallets"
+
+# Filter by creation date
+curl "http://localhost:5001/ledgers?created_at_gte=2024-01-01"
+
+# Filter by metadata
+curl "http://localhost:5001/ledgers?meta_data.project_id_eq=proj_123"
+```
+
+<Note>
+Ledgers cannot be deleted once created. This ensures data integrity and maintains a complete audit trail of your financial operations.
+</Note>
+
+## Best practices
+
+<AccordionGroup>
+  <Accordion title="Use descriptive names">
+    Choose clear, descriptive names that indicate the purpose of the ledger. Avoid generic names like "Ledger 1" or "Main".
+    
+    Good examples:
+    - "Customer USD Wallets"
+    - "Merchant Settlement Accounts"
+    - "Platform Fee Revenue"
+  </Accordion>
+  
+  <Accordion title="Leverage metadata">
+    Use the `meta_data` field to store additional context about your ledgers. This can include:
+    - Project or tenant identifiers
+    - Geographic regions
+    - Environment tags (production, staging)
+    - Business unit information
+  </Accordion>
+  
+  <Accordion title="Plan your ledger structure">
+    Think about how you'll need to query and report on your data. Create ledgers that align with your business structure and reporting requirements.
+    
+    Consider organizing by:
+    - Customer type (retail, business, premium)
+    - Product or service line
+    - Currency or region
+    - Operational function (trading, settlement, fees)
+  </Accordion>
+  
+  <Accordion title="Keep ledger count manageable">
+    While you can create many ledgers, keeping the number reasonable makes your system easier to understand and maintain. Aim for logical groupings rather than creating a ledger for every individual use case.
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Balances" icon="wallet" href="/concepts/balances">
+    Learn how to create and manage balances within ledgers
+  </Card>
+  <Card title="Transactions" icon="arrow-right-arrow-left" href="/concepts/transactions">
+    Record financial movements between balances
+  </Card>
+</CardGroup>

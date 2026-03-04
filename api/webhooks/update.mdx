@@ -1,0 +1,259 @@
+---
+title: 'Update Webhook'
+description: 'Update an existing webhook configuration'
+---
+
+## Endpoint
+
+```
+PUT /hooks/:id
+```
+
+Updates an existing webhook's configuration. You can modify the URL, timeout settings, or activate/deactivate the webhook.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the webhook to update
+</ParamField>
+
+## Request Body
+
+<ParamField body="name" type="string">
+  A friendly name for the webhook
+</ParamField>
+
+<ParamField body="url" type="string">
+  The HTTPS URL where webhook events will be sent
+</ParamField>
+
+<ParamField body="type" type="string">
+  The type of webhook (`PRE_TRANSACTION` or `POST_TRANSACTION`)
+</ParamField>
+
+<ParamField body="active" type="boolean">
+  Whether the webhook is active
+</ParamField>
+
+<ParamField body="timeout" type="integer">
+  Timeout in seconds
+</ParamField>
+
+<ParamField body="retry_count" type="integer">
+  Number of retry attempts
+</ParamField>
+
+## Response
+
+<ResponseField name="id" type="string">
+  Unique identifier for the webhook
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The friendly name of the webhook
+</ResponseField>
+
+<ResponseField name="url" type="string">
+  The webhook endpoint URL
+</ResponseField>
+
+<ResponseField name="type" type="string">
+  The webhook type
+</ResponseField>
+
+<ResponseField name="active" type="boolean">
+  Whether the webhook is currently active
+</ResponseField>
+
+<ResponseField name="timeout" type="integer">
+  Timeout in seconds
+</ResponseField>
+
+<ResponseField name="retry_count" type="integer">
+  Number of retry attempts
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Timestamp when the webhook was created
+</ResponseField>
+
+<ResponseField name="last_run" type="string">
+  Timestamp of the last execution
+</ResponseField>
+
+<ResponseField name="last_success" type="boolean">
+  Whether the last execution was successful
+</ResponseField>
+
+## Example Request
+
+### Update Webhook URL
+
+```bash
+curl -X PUT "https://api.blnk.io/hooks/hook_abc123def456" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://api.example.com/webhooks/new-endpoint"
+  }'
+```
+
+```json
+{
+  "url": "https://api.example.com/webhooks/new-endpoint"
+}
+```
+
+### Deactivate Webhook
+
+```json
+{
+  "active": false
+}
+```
+
+### Update Timeout and Retries
+
+```json
+{
+  "timeout": 15,
+  "retry_count": 5
+}
+```
+
+### Complete Update
+
+```json
+{
+  "name": "Updated Fraud Detection",
+  "url": "https://api.example.com/webhooks/fraud-check-v2",
+  "active": true,
+  "timeout": 8,
+  "retry_count": 2
+}
+```
+
+## Example Response
+
+```json
+{
+  "id": "hook_abc123def456",
+  "name": "Updated Fraud Detection",
+  "url": "https://api.example.com/webhooks/fraud-check-v2",
+  "type": "PRE_TRANSACTION",
+  "active": true,
+  "timeout": 8,
+  "retry_count": 2,
+  "created_at": "2024-03-04T12:00:00Z",
+  "last_run": "2024-03-04T14:30:00Z",
+  "last_success": true
+}
+```
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+### Common Errors
+
+- **400 Bad Request**: Invalid request body or webhook data
+- **404 Not Found**: Webhook with the specified ID not found
+- **500 Internal Server Error**: Failed to update webhook
+
+## Partial Updates
+
+You only need to include the fields you want to update. Other fields will remain unchanged:
+
+```json
+{
+  "timeout": 20
+}
+```
+
+This will update only the timeout, leaving all other fields as they were.
+
+## Use Cases
+
+### Temporarily Disable Webhook
+
+Disable a webhook during maintenance:
+
+```json
+{
+  "active": false
+}
+```
+
+Re-enable when ready:
+
+```json
+{
+  "active": true
+}
+```
+
+### Update Endpoint URL
+
+Migrate to a new endpoint:
+
+```json
+{
+  "url": "https://new-api.example.com/webhooks/endpoint"
+}
+```
+
+### Adjust Performance Settings
+
+Increase timeout for slow endpoints:
+
+```json
+{
+  "timeout": 30,
+  "retry_count": 5
+}
+```
+
+### Rename for Clarity
+
+```json
+{
+  "name": "Production Fraud Detection - US Region"
+}
+```
+
+## Best Practices
+
+1. **Test before activating**: Update the URL, test it manually, then set `active: true`
+2. **Gradual rollout**: Update one webhook at a time
+3. **Monitor after changes**: Watch `last_success` after updating
+4. **Document changes**: Keep track of why and when webhooks were modified
+5. **Version your endpoints**: Use versioned URLs for easier rollback
+
+## Webhook Versioning Strategy
+
+```json
+// Old webhook
+{
+  "name": "Fraud Detection v1",
+  "url": "https://api.example.com/webhooks/v1/fraud",
+  "active": false
+}
+
+// New webhook (after testing)
+{
+  "name": "Fraud Detection v2",
+  "url": "https://api.example.com/webhooks/v2/fraud",
+  "active": true
+}
+```
+
+## Validation
+
+Blnk validates the following when updating:
+
+- URL must be valid HTTPS (HTTP not allowed in production)
+- Timeout must be between 1 and 300 seconds
+- Retry count must be between 0 and 10
+- Type cannot be changed (create a new webhook instead)

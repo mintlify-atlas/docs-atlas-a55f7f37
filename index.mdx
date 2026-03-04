@@ -1,97 +1,284 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Blnk Documentation"
+description: "Open-source financial ledger for building fintech products with double-entry accounting"
+mode: "custom"
 ---
 
-## Setting up
+<div className="relative overflow-hidden bg-gradient-to-br from-[#0A0A0A] via-[#1a1a1a] to-[#0A0A0A] dark:from-[#0A0A0A] dark:via-[#1a1a1a] dark:to-[#0A0A0A]">
+  <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgyNTUsMjU1LDI1NSwwLjAzKSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
+  
+  <div className="relative max-w-7xl mx-auto px-6 sm:px-8 py-20 lg:py-28">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <div className="lg:col-span-7 space-y-8">
+        <div className="space-y-4">
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight">
+            Production-grade ledger for fintech products
+          </h1>
+          <p className="text-lg sm:text-xl text-gray-300 dark:text-gray-300 max-w-2xl">
+            Blnk provides a double-entry accounting ledger with reconciliation, identity management, and compliance tools to help you ship fintech products fast.
+          </p>
+        </div>
+        
+        <div className="flex flex-wrap gap-4">
+          <a 
+            href="/quickstart"
+            className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-[#e4ab04] hover:bg-[#d39d03] rounded-lg transition-colors no-underline"
+          >
+            Get started
+            <svg className="ml-2 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </a>
+          <a 
+            href="/api/overview"
+            className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/20 hover:border-white/30 rounded-lg transition-colors no-underline"
+          >
+            API reference
+          </a>
+        </div>
 
-Get your documentation site up and running in minutes.
+        <div className="flex flex-wrap gap-6 pt-4 text-sm text-gray-400 dark:text-gray-400">
+          <div className="flex items-center gap-2">
+            <svg className="w-5 h-5 text-[#e4ab04]" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+            </svg>
+            <span>Double-entry accounting</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <svg className="w-5 h-5 text-[#e4ab04]" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+            </svg>
+            <span>Multi-currency support</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <svg className="w-5 h-5 text-[#e4ab04]" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+            </svg>
+            <span>Real-time reconciliation</span>
+          </div>
+        </div>
+      </div>
+      
+      <div className="lg:col-span-5 hidden lg:block">
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-br from-[#e4ab04]/20 to-[#0ca48c]/20 rounded-2xl blur-3xl"></div>
+          <div className="relative bg-black/40 backdrop-blur-sm border border-white/10 rounded-2xl p-6 shadow-2xl">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-3 h-3 rounded-full bg-red-500"></div>
+              <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+              <div className="w-3 h-3 rounded-full bg-green-500"></div>
+            </div>
+            <pre className="text-sm text-gray-300 overflow-x-auto">
+              <code>{`{
+  "source": "user_wallet",
+  "destination": "merchant_wallet",
+  "amount": 10000,
+  "currency": "USD",
+  "precision": 100,
+  "reference": "payment_001",
+  "description": "Product purchase"
+}`}</code>
+            </pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="space-y-4 mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Quick start</h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">Get your ledger up and running in minutes</p>
+  </div>
 
-## Make it yours
+  <Steps>
+    <Step title="Install Blnk with Docker Compose">
+      Clone the repository and start the services:
+      
+      ```bash
+      git clone https://github.com/blnkfinance/blnk && cd blnk
+      docker compose up
+      ```
+      
+      Blnk will start on `http://localhost:5001` with PostgreSQL and Redis.
+    </Step>
+    
+    <Step title="Create a ledger">
+      Create your first ledger to organize balances:
+      
+      ```bash
+      curl -X POST http://localhost:5001/ledgers \
+        -H "Content-Type: application/json" \
+        -d '{
+          "name": "Customer Ledger",
+          "meta_data": {
+            "project_id": "proj_123"
+          }
+        }'
+      ```
+      
+      <Accordion title="Response">
+      ```json
+      {
+        "ledger_id": "ldg_abc123",
+        "name": "Customer Ledger",
+        "created_at": "2024-03-04T10:00:00Z",
+        "meta_data": {
+          "project_id": "proj_123"
+        }
+      }
+      ```
+      </Accordion>
+    </Step>
+    
+    <Step title="Create balances and record a transaction">
+      Create source and destination balances, then record a transaction:
+      
+      ```bash
+      # Create balances
+      curl -X POST http://localhost:5001/balances \
+        -H "Content-Type: application/json" \
+        -d '{
+          "ledger_id": "ldg_abc123",
+          "currency": "USD"
+        }'
+      
+      # Record transaction
+      curl -X POST http://localhost:5001/transactions \
+        -H "Content-Type: application/json" \
+        -d '{
+          "source": "bal_source123",
+          "destination": "bal_dest456",
+          "amount": 10000,
+          "precision": 100,
+          "currency": "USD",
+          "reference": "payment_001",
+          "description": "Transfer funds"
+        }'
+      ```
+      
+      <Note>The `precision` field defines decimal places. 100 means 2 decimal places, so 10000 = $100.00.</Note>
+    </Step>
+    
+    <Step title="Explore the API">
+      Check out the [API Reference](/api/overview) to explore all available endpoints including reconciliation, identity management, and webhooks.
+    </Step>
+  </Steps>
+</div>
 
-Design a docs site that looks great and empowers your users.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="space-y-4 mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Explore by topic</h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">Learn about core concepts and features</p>
+  </div>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+  <CardGroup cols={3}>
+    <Card title="Ledgers" icon="book" href="/concepts/ledgers">
+      Organize balances and transactions with ledgers
+    </Card>
+    <Card title="Balances" icon="wallet" href="/concepts/balances">
+      Track account balances with precision accounting
+    </Card>
+    <Card title="Transactions" icon="arrow-right-arrow-left" href="/concepts/transactions">
+      Record financial movements between balances
+    </Card>
+    <Card title="Identities" icon="user" href="/concepts/identities">
+      Manage user identities with PII tokenization
+    </Card>
+    <Card title="Reconciliation" icon="check-double" href="/guides/reconciliation">
+      Match internal records with external statements
+    </Card>
+    <Card title="Balance Monitoring" icon="chart-line" href="/guides/balance-monitoring">
+      Set alerts for balance thresholds
+    </Card>
+  </CardGroup>
+</div>
 
-## Create beautiful pages
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="space-y-4 mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Popular guides</h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">Common use cases and integration patterns</p>
+  </div>
 
-Everything you need to create world-class documentation.
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <a href="/guides/wallet-management" className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#e4ab04] dark:hover:border-[#e4ab04] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]">
+      <div className="p-6">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">Wallet management</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">Build digital wallets with deposit, withdrawal, and transfer capabilities</p>
+        <div className="flex items-center text-sm font-medium text-[#e4ab04] group-hover:text-[#d39d03]">
+          Read guide
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+    <a href="/guides/inflight-transactions" className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#e4ab04] dark:hover:border-[#e4ab04] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]">
+      <div className="p-6">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">Inflight transactions</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">Hold funds temporarily and commit or void based on external events</p>
+        <div className="flex items-center text-sm font-medium text-[#e4ab04] group-hover:text-[#d39d03]">
+          Read guide
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
 
-## Need inspiration?
+    <a href="/guides/bulk-transactions" className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#e4ab04] dark:hover:border-[#e4ab04] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]">
+      <div className="p-6">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">Bulk transactions</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">Process thousands of transactions efficiently with batch operations</p>
+        <div className="flex items-center text-sm font-medium text-[#e4ab04] group-hover:text-[#d39d03]">
+          Read guide
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    <a href="/guides/multi-destination-transactions" className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#e4ab04] dark:hover:border-[#e4ab04] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]">
+      <div className="p-6">
+        <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-2">Multi-destination transactions</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">Split funds across multiple destinations with percentage or fixed amounts</p>
+        <div className="flex items-center text-sm font-medium text-[#e4ab04] group-hover:text-[#d39d03]">
+          Read guide
+          <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl bg-gradient-to-br from-[#e4ab04]/10 to-[#0ca48c]/10 dark:from-[#e4ab04]/10 dark:to-[#0ca48c]/10 border border-[#e4ab04]/20 dark:border-[#e4ab04]/20 p-8 sm:p-12">
+    <div className="max-w-3xl">
+      <h2 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white mb-4">
+        Ready to build?
+      </h2>
+      <p className="text-base text-gray-600 dark:text-gray-400 mb-6">
+        Start building your fintech product with Blnk's production-grade ledger infrastructure.
+      </p>
+      <div className="flex flex-wrap gap-4">
+        <a 
+          href="/installation"
+          className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-[#e4ab04] hover:bg-[#d39d03] rounded-lg transition-colors no-underline"
+        >
+          Install Blnk
+        </a>
+        <a 
+          href="https://discord.gg/7WNv94zPpx"
+          className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-gray-900 dark:text-white bg-white dark:bg-white/10 hover:bg-gray-50 dark:hover:bg-white/20 border border-gray-200 dark:border-white/20 rounded-lg transition-colors no-underline"
+        >
+          Join Discord
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

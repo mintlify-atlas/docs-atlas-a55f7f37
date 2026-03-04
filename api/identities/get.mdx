@@ -1,0 +1,186 @@
+---
+title: Get Identity
+description: Retrieve a specific identity by ID
+api: GET /identities/:id
+---
+
+Retrieves detailed information about a specific identity using its unique identifier. If fields have been tokenized, they will be returned in their tokenized form.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the identity to retrieve
+</ParamField>
+
+## Response
+
+<ResponseField name="identity_id" type="string">
+  Unique identifier for the identity
+</ResponseField>
+
+<ResponseField name="identity_type" type="string">
+  Type of identity (e.g., "individual", "organization")
+</ResponseField>
+
+<ResponseField name="first_name" type="string">
+  First name (may be tokenized if PII protection is enabled)
+</ResponseField>
+
+<ResponseField name="last_name" type="string">
+  Last name (may be tokenized if PII protection is enabled)
+</ResponseField>
+
+<ResponseField name="other_names" type="string">
+  Other names (may be tokenized if PII protection is enabled)
+</ResponseField>
+
+<ResponseField name="gender" type="string">
+  Gender
+</ResponseField>
+
+<ResponseField name="email_address" type="string">
+  Email address (may be tokenized if PII protection is enabled)
+</ResponseField>
+
+<ResponseField name="phone_number" type="string">
+  Phone number (may be tokenized if PII protection is enabled)
+</ResponseField>
+
+<ResponseField name="nationality" type="string">
+  Nationality
+</ResponseField>
+
+<ResponseField name="organization_name" type="string">
+  Organization name
+</ResponseField>
+
+<ResponseField name="category" type="string">
+  Category classification
+</ResponseField>
+
+<ResponseField name="street" type="string">
+  Street address (may be tokenized if PII protection is enabled)
+</ResponseField>
+
+<ResponseField name="country" type="string">
+  Country
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  State or province
+</ResponseField>
+
+<ResponseField name="post_code" type="string">
+  Postal code (may be tokenized if PII protection is enabled)
+</ResponseField>
+
+<ResponseField name="city" type="string">
+  City
+</ResponseField>
+
+<ResponseField name="dob" type="string">
+  Date of birth in ISO 8601 format
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Timestamp when the identity was created
+</ResponseField>
+
+<ResponseField name="meta_data" type="object">
+  Additional metadata including tokenization tracking information
+  
+  <Expandable title="meta_data properties">
+    <ResponseField name="tokenized_fields" type="object">
+      Map of field names to boolean values indicating which fields are tokenized
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X GET https://YOUR_BLNK_INSTANCE_URL/identities/idt_1234567890 \
+  -H "X-Blnk-Key: YOUR_API_KEY"
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - OK
+{
+  "identity_id": "idt_1234567890",
+  "identity_type": "individual",
+  "first_name": "John",
+  "last_name": "Doe",
+  "other_names": "",
+  "gender": "male",
+  "email_address": "john.doe@example.com",
+  "phone_number": "+1234567890",
+  "nationality": "US",
+  "organization_name": "",
+  "category": "individual",
+  "street": "123 Main St",
+  "country": "United States",
+  "state": "California",
+  "post_code": "90210",
+  "city": "Beverly Hills",
+  "dob": "1990-01-15T00:00:00Z",
+  "created_at": "2024-01-15T10:30:00Z",
+  "meta_data": {
+    "customer_tier": "premium"
+  }
+}
+```
+
+```json 200 - OK (With Tokenized Fields)
+{
+  "identity_id": "idt_1234567890",
+  "identity_type": "individual",
+  "first_name": "FPT:Kpim:aGVsbG8gd29ybGQ=",
+  "last_name": "FPT:Epz:bXkgc2VjcmV0",
+  "email_address": "FPT:kpim@zybmqnz.dpn:ZW5jcnlwdGVkZW1haWw=",
+  "phone_number": "+9876543210",
+  "nationality": "US",
+  "category": "individual",
+  "street": "FPT:987 Nbjo Tu:c3RyZWV0ZGF0YQ==",
+  "country": "United States",
+  "state": "California",
+  "post_code": "FPT:12345:cG9zdGNvZGU=",
+  "city": "Beverly Hills",
+  "dob": "1990-01-15T00:00:00Z",
+  "created_at": "2024-01-15T10:30:00Z",
+  "meta_data": {
+    "customer_tier": "premium",
+    "tokenized_fields": {
+      "FirstName": true,
+      "LastName": true,
+      "EmailAddress": true,
+      "Street": true,
+      "PostCode": true
+    }
+  }
+}
+```
+
+```json 400 - Bad Request
+{
+  "error": "id is required. pass id in the route /:id"
+}
+```
+
+```json 400 - Not Found
+{
+  "error": "identity not found"
+}
+```
+</ResponseExample>
+
+## Tokenized Fields
+
+When fields are tokenized, they are stored in a format-preserving encrypted format (prefixed with `FPT:`):
+
+- The tokenized value maintains the same character types (letters, numbers, special characters)
+- Original values can only be retrieved using the detokenization endpoints
+- The `meta_data.tokenized_fields` object tracks which fields are currently tokenized
+
+<Info>
+  **See Also:** [Detokenize Field](/api/identities/detokenize-field), [Get Tokenized Fields](/api/identities/get-tokenized-fields)
+</Info>

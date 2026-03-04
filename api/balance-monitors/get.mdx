@@ -1,0 +1,147 @@
+---
+title: Get Balance Monitor
+description: Retrieve a specific balance monitor by ID
+api: GET /balance-monitors/:id
+---
+
+Retrieve detailed information about a specific balance monitor using its unique identifier.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the balance monitor to retrieve
+</ParamField>
+
+## Response
+
+<ResponseField name="monitor_id" type="string">
+  Unique identifier for the balance monitor
+</ResponseField>
+
+<ResponseField name="balance_id" type="string">
+  The ID of the monitored balance
+</ResponseField>
+
+<ResponseField name="condition" type="object">
+  The alert condition configuration
+  
+  <Expandable title="Condition Fields">
+    <ResponseField name="field" type="string">
+      The monitored balance field. Possible values:
+      - `balance` - Net balance
+      - `debit_balance` - Total debits
+      - `credit_balance` - Total credits
+      - `inflight_balance` - Pending transactions balance
+      - `inflight_debit_balance` - Pending debits
+      - `inflight_credit_balance` - Pending credits
+    </ResponseField>
+    
+    <ResponseField name="operator" type="string">
+      The comparison operator (`>`, `<`, `>=`, `<=`, `==`, `!=`)
+    </ResponseField>
+    
+    <ResponseField name="value" type="float">
+      The threshold value in decimal format
+    </ResponseField>
+    
+    <ResponseField name="precision" type="float">
+      The currency precision multiplier
+    </ResponseField>
+    
+    <ResponseField name="precise_value" type="string">
+      The precise internal value as a big integer string
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Optional description of the monitor
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Timestamp when the monitor was created (ISO 8601 format)
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl --request GET \
+  --url https://api.blnk.io/balance-monitors/mon_1234567890 \
+  --header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+```javascript Node.js
+const response = await fetch(
+  'https://api.blnk.io/balance-monitors/mon_1234567890',
+  {
+    method: 'GET',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+
+const monitor = await response.json();
+console.log(monitor);
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://api.blnk.io/balance-monitors/mon_1234567890',
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+
+monitor = response.json()
+print(monitor)
+```
+
+```go Go
+req, _ := http.NewRequest("GET", 
+    "https://api.blnk.io/balance-monitors/mon_1234567890", nil)
+req.Header.Add("Authorization", "Bearer YOUR_API_KEY")
+
+client := &http.Client{}
+resp, err := client.Do(req)
+if err != nil {
+    log.Fatal(err)
+}
+defer resp.Body.Close()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "monitor_id": "mon_1234567890",
+  "balance_id": "bln_0987654321",
+  "condition": {
+    "field": "balance",
+    "operator": "<",
+    "value": 100,
+    "precision": 100,
+    "precise_value": "10000"
+  },
+  "description": "Low balance alert for customer account",
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json 400 - Missing ID
+{
+  "error": "id is required. pass id in the route /:id"
+}
+```
+
+```json 400 - Not Found
+{
+  "error": "balance monitor not found"
+}
+```
+</ResponseExample>
+
+## Notes
+
+- The monitor ID must be exact and is case-sensitive
+- This endpoint returns the complete monitor configuration including the precise internal value
+- Use this endpoint to verify monitor settings after creation or updates

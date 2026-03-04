@@ -1,0 +1,232 @@
+---
+title: Get Balance
+openapi: GET /balances/:id
+---
+
+Retrieves a specific balance by its unique identifier. Returns the complete balance record including current amounts, version information, and optionally related data.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the balance to retrieve.
+</ParamField>
+
+## Query Parameters
+
+<ParamField query="include" type="array">
+  Additional related data to include in the response. Can specify multiple values.
+  
+  **Options:**
+  - `identity`: Include the full identity object
+  - `ledger`: Include the full ledger object
+  
+  **Example:** `?include=identity&include=ledger`
+</ParamField>
+
+<ParamField query="with_queued" type="boolean" default="false">
+  Include queued transaction amounts in the balance response.
+  
+  When enabled, adds:
+  - `queued_debit_balance`: Amount in queued debit transactions
+  - `queued_credit_balance`: Amount in queued credit transactions
+  
+  **Example:** `?with_queued=true`
+</ParamField>
+
+## Response
+
+<ResponseField name="balance_id" type="string">
+  Unique identifier for the balance.
+</ResponseField>
+
+<ResponseField name="ledger_id" type="string">
+  The ledger ID this balance belongs to.
+</ResponseField>
+
+<ResponseField name="identity_id" type="string">
+  The identity ID associated with this balance.
+</ResponseField>
+
+<ResponseField name="indicator" type="string">
+  Optional indicator value for retrieving balance by a custom identifier (e.g., phone number, email).
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  The currency code for this balance.
+</ResponseField>
+
+<ResponseField name="balance" type="string">
+  The current balance amount (credit_balance - debit_balance). Returned as a big integer string.
+</ResponseField>
+
+<ResponseField name="credit_balance" type="string">
+  Total credits applied to this balance.
+</ResponseField>
+
+<ResponseField name="debit_balance" type="string">
+  Total debits applied to this balance.
+</ResponseField>
+
+<ResponseField name="inflight_balance" type="string">
+  Total balance currently in inflight transactions.
+</ResponseField>
+
+<ResponseField name="inflight_credit_balance" type="string">
+  Credits currently in inflight status.
+</ResponseField>
+
+<ResponseField name="inflight_debit_balance" type="string">
+  Debits currently in inflight status.
+</ResponseField>
+
+<ResponseField name="queued_debit_balance" type="string">
+  Amount in queued debit transactions. Only included when `with_queued=true`.
+</ResponseField>
+
+<ResponseField name="queued_credit_balance" type="string">
+  Amount in queued credit transactions. Only included when `with_queued=true`.
+</ResponseField>
+
+<ResponseField name="currency_multiplier" type="float">
+  The precision multiplier for this balance.
+</ResponseField>
+
+<ResponseField name="version" type="integer">
+  Version number for optimistic concurrency control.
+</ResponseField>
+
+<ResponseField name="track_fund_lineage" type="boolean">
+  Whether fund lineage tracking is enabled.
+</ResponseField>
+
+<ResponseField name="allocation_strategy" type="string">
+  The allocation strategy for fund lineage (FIFO, LIFO, or PROPORTIONAL).
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp when the balance was created.
+</ResponseField>
+
+<ResponseField name="inflight_expires_at" type="string">
+  ISO 8601 timestamp when current inflight transactions expire.
+</ResponseField>
+
+<ResponseField name="meta_data" type="object">
+  Custom metadata attached to the balance.
+</ResponseField>
+
+<ResponseField name="identity" type="object">
+  The full identity object. Only included when `include=identity` is specified.
+  
+  <Expandable title="Identity Object">
+    <ResponseField name="identity_id" type="string">
+      Unique identifier for the identity.
+    </ResponseField>
+    
+    <ResponseField name="first_name" type="string">
+      First name of the individual.
+    </ResponseField>
+    
+    <ResponseField name="last_name" type="string">
+      Last name of the individual.
+    </ResponseField>
+    
+    <ResponseField name="organization_name" type="string">
+      Name of the organization (if identity is an organization).
+    </ResponseField>
+    
+    <ResponseField name="meta_data" type="object">
+      Custom metadata for the identity.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="ledger" type="object">
+  The full ledger object. Only included when `include=ledger` is specified.
+  
+  <Expandable title="Ledger Object">
+    <ResponseField name="ledger_id" type="string">
+      Unique identifier for the ledger.
+    </ResponseField>
+    
+    <ResponseField name="name" type="string">
+      Name of the ledger.
+    </ResponseField>
+    
+    <ResponseField name="meta_data" type="object">
+      Custom metadata for the ledger.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash Basic Request
+curl https://api.blnk.io/balances/bal_123abc \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```bash With Related Data
+curl "https://api.blnk.io/balances/bal_123abc?include=identity&include=ledger" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```bash With Queued Amounts
+curl "https://api.blnk.io/balances/bal_123abc?with_queued=true" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+</CodeGroup>
+
+```json Response Example
+{
+  "balance_id": "bal_123abc",
+  "ledger_id": "ldg_456def",
+  "identity_id": "usr_789ghi",
+  "currency": "USD",
+  "balance": "50000",
+  "credit_balance": "100000",
+  "debit_balance": "50000",
+  "inflight_balance": "0",
+  "inflight_credit_balance": "0",
+  "inflight_debit_balance": "0",
+  "currency_multiplier": 100,
+  "version": 42,
+  "track_fund_lineage": false,
+  "allocation_strategy": "FIFO",
+  "created_at": "2024-01-15T10:30:00Z",
+  "inflight_expires_at": "2024-01-15T11:00:00Z",
+  "meta_data": {
+    "account_type": "checking"
+  }
+}
+```
+
+## Understanding Balance States
+
+### Regular Balance
+The net balance representing available funds:
+```
+balance = credit_balance - debit_balance
+```
+
+### Inflight Balance
+Funds locked in pending transactions:
+- **Inflight transactions** are held temporarily until committed or voided
+- Useful for authorization holds, escrow, and multi-step transactions
+- Expires based on `inflight_expires_at` timestamp
+
+### Queued Balance
+Funds in scheduled or queued transactions:
+- Only visible when `with_queued=true`
+- Represents future transactions not yet processed
+- Useful for forecasting and liquidity planning
+
+## Version Control
+
+The `version` field enables optimistic concurrency control:
+- Increments with each balance update
+- Prevents race conditions in high-throughput scenarios
+- Ensures data consistency across distributed systems

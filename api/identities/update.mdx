@@ -1,0 +1,169 @@
+---
+title: Update Identity
+description: Update an existing identity record
+api: PUT /identities/:id
+---
+
+Updates an existing identity record with new information. All fields in the request body will overwrite existing values.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the identity to update
+</ParamField>
+
+## Request Body
+
+<ParamField body="identity_type" type="string">
+  Type of identity
+</ParamField>
+
+<ParamField body="first_name" type="string">
+  First name
+</ParamField>
+
+<ParamField body="last_name" type="string">
+  Last name
+</ParamField>
+
+<ParamField body="other_names" type="string">
+  Other names
+</ParamField>
+
+<ParamField body="gender" type="string">
+  Gender
+</ParamField>
+
+<ParamField body="dob" type="string">
+  Date of birth in ISO 8601 format
+</ParamField>
+
+<ParamField body="email_address" type="string">
+  Email address
+</ParamField>
+
+<ParamField body="phone_number" type="string">
+  Phone number
+</ParamField>
+
+<ParamField body="nationality" type="string">
+  Nationality
+</ParamField>
+
+<ParamField body="organization_name" type="string">
+  Organization name
+</ParamField>
+
+<ParamField body="category" type="string">
+  Category classification
+</ParamField>
+
+<ParamField body="street" type="string">
+  Street address
+</ParamField>
+
+<ParamField body="country" type="string">
+  Country
+</ParamField>
+
+<ParamField body="state" type="string">
+  State or province
+</ParamField>
+
+<ParamField body="post_code" type="string">
+  Postal code
+</ParamField>
+
+<ParamField body="city" type="string">
+  City
+</ParamField>
+
+<ParamField body="meta_data" type="object">
+  Additional metadata (merged with existing metadata)
+</ParamField>
+
+## Response
+
+<ResponseField name="message" type="string">
+  Success message confirming the update
+</ResponseField>
+
+<RequestExample>
+```json cURL
+curl -X PUT https://YOUR_BLNK_INSTANCE_URL/identities/idt_1234567890 \
+  -H "Content-Type: application/json" \
+  -H "X-Blnk-Key: YOUR_API_KEY" \
+  -d '{
+    "phone_number": "+1234567899",
+    "street": "456 New Address St",
+    "city": "Los Angeles",
+    "meta_data": {
+      "customer_tier": "gold",
+      "updated_reason": "address_change"
+    }
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - OK
+{
+  "message": "Identity updated successfully"
+}
+```
+
+```json 400 - Bad Request (Missing ID)
+{
+  "error": "id is required. pass id in the route /:id"
+}
+```
+
+```json 400 - Bad Request (Invalid Data)
+{
+  "error": "validation error message"
+}
+```
+</ResponseExample>
+
+## Important Notes
+
+### Tokenized Fields
+
+<Warning>
+  When updating an identity with tokenized fields, be careful not to overwrite tokenized data with plain text values. The update operation does not automatically re-tokenize fields.
+</Warning>
+
+If you need to update a tokenized field:
+
+1. First, update the identity with the new plain text value
+2. Then, call the [tokenize field endpoint](/api/identities/tokenize-field) to re-tokenize the updated field
+
+Alternatively, retrieve the current tokenized state using [Get Tokenized Fields](/api/identities/get-tokenized-fields) before updating.
+
+### Metadata Handling
+
+The `meta_data` field is merged with existing metadata:
+
+- New keys are added
+- Existing keys are updated with new values
+- Keys not included in the update request remain unchanged
+- The `tokenized_fields` tracking is preserved automatically
+
+### Partial Updates
+
+You only need to include fields that you want to update. Fields not included in the request body will retain their existing values.
+
+<Info>
+  **Example**: To update only the phone number, send a request body with just the `phone_number` field. All other fields will remain unchanged.
+</Info>
+
+## Best Practices
+
+1. **Verify Before Update**: Always retrieve the current identity state before updating to avoid overwriting important data
+2. **Preserve Tokenization**: Check which fields are tokenized before updating to maintain PII protection
+3. **Use Metadata**: Store update history and reasons in the `meta_data` field for audit trails
+4. **Validate Input**: Ensure data formats match expected patterns (e.g., ISO 8601 for dates)
+
+<Info>
+  **See Also:** [Get Identity](/api/identities/get), [Tokenize Field](/api/identities/tokenize-field), [Get Tokenized Fields](/api/identities/get-tokenized-fields)
+</Info>

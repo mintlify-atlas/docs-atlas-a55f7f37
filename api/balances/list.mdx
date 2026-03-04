@@ -1,0 +1,234 @@
+---
+title: List Balances
+openapi: GET /balances
+---
+
+Retrieves a paginated list of balances. Supports basic pagination and advanced filtering through query parameters.
+
+## Query Parameters
+
+### Pagination
+
+<ParamField query="limit" type="integer" default="10">
+  Maximum number of balances to return per request.
+  
+  **Range:** 1-1000
+  
+  **Example:** `?limit=50`
+</ParamField>
+
+<ParamField query="offset" type="integer" default="0">
+  Number of balances to skip before starting to return results.
+  
+  **Example:** `?offset=20`
+</ParamField>
+
+### Advanced Filtering
+
+You can filter balances using query parameters in the format `field_operator=value`.
+
+**Supported Operators:**
+- `eq`: Equals
+- `neq`: Not equals
+- `gt`: Greater than
+- `gte`: Greater than or equal
+- `lt`: Less than
+- `lte`: Less than or equal
+- `in`: In list (comma-separated values)
+- `like`: Pattern matching
+
+**Filterable Fields:**
+- `currency`
+- `ledger_id`
+- `identity_id`
+- `indicator`
+- `created_at`
+
+<ParamField query="currency_eq" type="string">
+  Filter by exact currency match.
+  
+  **Example:** `?currency_eq=USD`
+</ParamField>
+
+<ParamField query="ledger_id_in" type="string">
+  Filter by multiple ledger IDs (comma-separated).
+  
+  **Example:** `?ledger_id_in=ldg_123,ldg_456`
+</ParamField>
+
+<ParamField query="identity_id_eq" type="string">
+  Filter by specific identity ID.
+  
+  **Example:** `?identity_id_eq=usr_789`
+</ParamField>
+
+<ParamField query="created_at_gte" type="string">
+  Filter balances created on or after this date (ISO 8601 format).
+  
+  **Example:** `?created_at_gte=2024-01-01`
+</ParamField>
+
+<ParamField query="created_at_lte" type="string">
+  Filter balances created on or before this date (ISO 8601 format).
+  
+  **Example:** `?created_at_lte=2024-12-31`
+</ParamField>
+
+## Response
+
+Returns an array of balance objects.
+
+<ResponseField name="[]" type="array">
+  Array of balance objects matching the query.
+  
+  <Expandable title="Balance Object">
+    <ResponseField name="balance_id" type="string">
+      Unique identifier for the balance.
+    </ResponseField>
+    
+    <ResponseField name="ledger_id" type="string">
+      The ledger ID this balance belongs to.
+    </ResponseField>
+    
+    <ResponseField name="identity_id" type="string">
+      The identity ID associated with this balance.
+    </ResponseField>
+    
+    <ResponseField name="indicator" type="string">
+      Optional indicator value for the balance.
+    </ResponseField>
+    
+    <ResponseField name="currency" type="string">
+      The currency code for this balance.
+    </ResponseField>
+    
+    <ResponseField name="balance" type="string">
+      Current balance amount as a big integer string.
+    </ResponseField>
+    
+    <ResponseField name="credit_balance" type="string">
+      Total credits applied to this balance.
+    </ResponseField>
+    
+    <ResponseField name="debit_balance" type="string">
+      Total debits applied to this balance.
+    </ResponseField>
+    
+    <ResponseField name="inflight_balance" type="string">
+      Total balance in inflight transactions.
+    </ResponseField>
+    
+    <ResponseField name="currency_multiplier" type="float">
+      The precision multiplier for this balance.
+    </ResponseField>
+    
+    <ResponseField name="version" type="integer">
+      Version number for concurrency control.
+    </ResponseField>
+    
+    <ResponseField name="track_fund_lineage" type="boolean">
+      Whether fund lineage tracking is enabled.
+    </ResponseField>
+    
+    <ResponseField name="allocation_strategy" type="string">
+      The allocation strategy (FIFO, LIFO, or PROPORTIONAL).
+    </ResponseField>
+    
+    <ResponseField name="created_at" type="string">
+      ISO 8601 timestamp when created.
+    </ResponseField>
+    
+    <ResponseField name="meta_data" type="object">
+      Custom metadata attached to the balance.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Examples
+
+<CodeGroup>
+
+```bash Basic Pagination
+curl "https://api.blnk.io/balances?limit=20&offset=0" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```bash Filter by Currency
+curl "https://api.blnk.io/balances?currency_eq=USD&limit=50" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```bash Filter by Multiple Ledgers
+curl "https://api.blnk.io/balances?ledger_id_in=ldg_123,ldg_456&limit=100" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```bash Filter by Date Range
+curl "https://api.blnk.io/balances?created_at_gte=2024-01-01&created_at_lte=2024-12-31" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```bash Combine Filters
+curl "https://api.blnk.io/balances?currency_eq=EUR&identity_id_eq=usr_123&limit=25" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+</CodeGroup>
+
+```json Response Example
+[
+  {
+    "balance_id": "bal_123abc",
+    "ledger_id": "ldg_456def",
+    "identity_id": "usr_789ghi",
+    "currency": "USD",
+    "balance": "50000",
+    "credit_balance": "100000",
+    "debit_balance": "50000",
+    "inflight_balance": "0",
+    "currency_multiplier": 100,
+    "version": 15,
+    "track_fund_lineage": false,
+    "allocation_strategy": "FIFO",
+    "created_at": "2024-01-15T10:30:00Z",
+    "meta_data": {}
+  },
+  {
+    "balance_id": "bal_456def",
+    "ledger_id": "ldg_456def",
+    "identity_id": "usr_321zyx",
+    "currency": "USD",
+    "balance": "25000",
+    "credit_balance": "75000",
+    "debit_balance": "50000",
+    "inflight_balance": "5000",
+    "currency_multiplier": 100,
+    "version": 8,
+    "track_fund_lineage": true,
+    "allocation_strategy": "LIFO",
+    "created_at": "2024-01-16T14:20:00Z",
+    "meta_data": {
+      "account_type": "savings"
+    }
+  }
+]
+```
+
+## Pagination Strategy
+
+For large datasets, use limit and offset for pagination:
+
+```bash
+# Page 1 (first 50 items)
+curl "https://api.blnk.io/balances?limit=50&offset=0"
+
+# Page 2 (next 50 items)
+curl "https://api.blnk.io/balances?limit=50&offset=50"
+
+# Page 3 (next 50 items)
+curl "https://api.blnk.io/balances?limit=50&offset=100"
+```
+
+## Advanced Filtering
+
+For complex filtering needs with sorting and count capabilities, use the [Filter Balances](/api/balances/filter) endpoint which accepts filters in a JSON request body and provides more advanced options.

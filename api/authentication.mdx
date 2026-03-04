@@ -1,0 +1,447 @@
+---
+title: Authentication
+description: Secure your API requests with Blnk authentication using API keys and master keys
+---
+
+## Overview
+
+Blnk uses API key authentication to secure access to the API. All authenticated requests must include the `X-Blnk-Key` header with a valid API key or master key.
+
+## Authentication Header
+
+Include your API key in the request header:
+
+<ParamField header="X-Blnk-Key" type="string" required>
+  Your API key or master key for authentication
+</ParamField>
+
+```bash
+curl -X GET http://localhost:5001/ledgers \
+  -H "X-Blnk-Key: your-api-key-here"
+```
+
+## Secure Mode
+
+Authentication can be enabled or disabled based on your environment configuration:
+
+```json
+{
+  "server": {
+    "secure": true,
+    "secret_key": "your-master-key"
+  }
+}
+```
+
+Or via environment variable:
+
+```bash
+BLNK_SERVER_SECURE=true
+BLNK_SERVER_SECRET_KEY="your-master-key"
+```
+
+<Note>
+When `secure` is set to `false`, authentication is bypassed. This should only be used in development environments.
+</Note>
+
+## Authentication Types
+
+### Master Key
+
+The master key provides unrestricted access to all API resources and operations. It's configured in your Blnk server settings.
+
+<ParamField body="secret_key" type="string" required>
+  The master secret key configured in your server settings
+</ParamField>
+
+**Configuration:**
+
+```bash
+BLNK_SERVER_SECRET_KEY="your-secure-master-key"
+```
+
+**Usage:**
+
+```bash
+curl -X POST http://localhost:5001/api-keys \
+  -H "X-Blnk-Key: your-secure-master-key" \
+  -H "Content-Type: application/json" \
+  -d '{...}'
+```
+
+<Warning>
+The master key should be kept secure and only used for administrative operations. Use API keys with limited scopes for regular operations.
+</Warning>
+
+### API Keys
+
+API keys provide granular, scoped access to specific resources and actions. They can be created, listed, and revoked programmatically.
+
+#### Key Features:
+
+- **Scoped permissions**: Limit access to specific resources (ledgers, balances, transactions, etc.)
+- **Action-based control**: Restrict to read, write, or delete operations
+- **Expiration dates**: Set expiry times for enhanced security
+- **Owner tracking**: Associate keys with specific users or services
+- **Automatic metadata injection**: Track which API key created resources
+
+## Creating API Keys
+
+Create a new API key with specific permissions.
+
+### Endpoint
+
+```
+POST /api-keys
+```
+
+### Request Body
+
+<ParamField body="name" type="string" required>
+  A descriptive name for the API key
+</ParamField>
+
+<ParamField body="owner" type="string" required>
+  The owner identifier (user ID, service name, etc.)
+</ParamField>
+
+<ParamField body="scopes" type="array" required>
+  Array of permission scopes in the format `resource:action`
+</ParamField>
+
+<ParamField body="expires_at" type="string" required>
+  ISO 8601 timestamp when the key expires (e.g., `2024-12-31T23:59:59Z`)
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X POST http://localhost:5001/api-keys \
+  -H "X-Blnk-Key: your-master-key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Mobile App Production",
+    "owner": "mobile-team",
+    "scopes": [
+      "ledgers:read",
+      "balances:read",
+      "balances:write",
+      "transactions:write"
+    ],
+    "expires_at": "2024-12-31T23:59:59Z"
+  }'
+```
+
+### Response
+
+<ResponseField name="api_key_id" type="string">
+  Unique identifier for the API key
+</ResponseField>
+
+<ResponseField name="key" type="string">
+  The actual API key to use in requests (only returned once)
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The name of the API key
+</ResponseField>
+
+<ResponseField name="owner" type="string">
+  The owner identifier
+</ResponseField>
+
+<ResponseField name="scopes" type="array">
+  Array of permission scopes
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of creation
+</ResponseField>
+
+<ResponseField name="expires_at" type="string">
+  ISO 8601 timestamp of expiration
+</ResponseField>
+
+<ResponseField name="last_used_at" type="string">
+  ISO 8601 timestamp of last usage (null initially)
+</ResponseField>
+
+```json
+{
+  "api_key_id": "key_1234567890abcdef",
+  "key": "blnk_sk_1234567890abcdefghijklmnopqrstuvwxyz",
+  "name": "Mobile App Production",
+  "owner": "mobile-team",
+  "scopes": [
+    "ledgers:read",
+    "balances:read",
+    "balances:write",
+    "transactions:write"
+  ],
+  "created_at": "2024-03-04T10:30:00Z",
+  "expires_at": "2024-12-31T23:59:59Z",
+  "last_used_at": null
+}
+```
+
+<Warning>
+The `key` field is only returned when creating a new API key. Store it securely - you won't be able to retrieve it again.
+</Warning>
+
+## Permission Scopes
+
+Scopes follow the format `resource:action`.
+
+### Available Resources
+
+- `ledgers` - Ledger operations
+- `balances` - Balance management
+- `accounts` - Account operations
+- `identities` - Identity management
+- `transactions` - Transaction operations
+- `balance-monitors` - Balance monitoring
+- `hooks` - Webhook configuration
+- `api-keys` - API key management
+- `search` - Search operations
+- `reconciliation` - Reconciliation operations
+- `metadata` - Metadata updates
+- `backup` - Database backup operations
+- `*` - All resources (wildcard)
+
+### Available Actions
+
+- `read` - GET and HEAD requests
+- `write` - POST, PUT, PATCH requests
+- `delete` - DELETE requests
+- `*` - All actions (wildcard)
+
+### Scope Examples
+
+```json
+[
+  "ledgers:read",              // Read-only access to ledgers
+  "balances:*",                // Full access to balances
+  "transactions:write",        // Create/update transactions only
+  "*:read",                    // Read-only access to all resources
+  "*:*"                        // Full access to everything
+]
+```
+
+### HTTP Method Mapping
+
+| HTTP Method | Required Action |
+|-------------|------------------|
+| GET         | read             |
+| HEAD        | read             |
+| POST        | write            |
+| PUT         | write            |
+| PATCH       | write            |
+| DELETE      | delete           |
+
+## Listing API Keys
+
+Retrieve all API keys for a specific owner.
+
+### Endpoint
+
+```
+GET /api-keys?owner={owner_id}
+```
+
+### Query Parameters
+
+<ParamField query="owner" type="string" required>
+  Filter API keys by owner identifier
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X GET "http://localhost:5001/api-keys?owner=mobile-team" \
+  -H "X-Blnk-Key: your-master-key"
+```
+
+### Response
+
+Returns an array of API key objects (without the `key` field):
+
+```json
+[
+  {
+    "api_key_id": "key_1234567890abcdef",
+    "name": "Mobile App Production",
+    "owner": "mobile-team",
+    "scopes": ["ledgers:read", "balances:*"],
+    "created_at": "2024-03-04T10:30:00Z",
+    "expires_at": "2024-12-31T23:59:59Z",
+    "last_used_at": "2024-03-04T15:20:00Z"
+  }
+]
+```
+
+## Revoking API Keys
+
+Revoke an API key to permanently disable it.
+
+### Endpoint
+
+```
+DELETE /api-keys/{id}?owner={owner_id}
+```
+
+### Parameters
+
+<ParamField path="id" type="string" required>
+  The API key ID to revoke
+</ParamField>
+
+<ParamField query="owner" type="string" required>
+  Owner identifier (must match the key's owner)
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X DELETE "http://localhost:5001/api-keys/key_1234567890abcdef?owner=mobile-team" \
+  -H "X-Blnk-Key: your-master-key"
+```
+
+### Response
+
+Returns HTTP 204 (No Content) on success.
+
+### Error Responses
+
+<ResponseField name="404" type="error">
+  API key not found
+</ResponseField>
+
+<ResponseField name="403" type="error">
+  Unauthorized - owner doesn't match
+</ResponseField>
+
+## Using API Keys
+
+Once created, use the API key in the `X-Blnk-Key` header:
+
+```bash
+curl -X POST http://localhost:5001/transactions \
+  -H "X-Blnk-Key: blnk_sk_1234567890abcdefghijklmnopqrstuvwxyz" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 10000,
+    "precision": 100,
+    "reference": "ref_001",
+    "currency": "USD",
+    "source": "bln_source",
+    "destination": "bln_dest"
+  }'
+```
+
+## Automatic Metadata Injection
+
+When an API key is used to create resources (POST requests), Blnk automatically adds metadata to track the creator:
+
+```json
+{
+  "meta_data": {
+    "BLNK_GENERATED_BY": "key_1234567890abcdef",
+    "custom_field": "your_value"
+  }
+}
+```
+
+This helps audit which API key created which resources.
+
+## Key Expiration and Validation
+
+API keys are validated on every request:
+
+1. **Existence**: Key must exist in the database
+2. **Expiration**: Current time must be before `expires_at`
+3. **Status**: Key must not be revoked
+4. **Permissions**: Key must have appropriate scope for the requested resource and action
+
+### Validation Errors
+
+<ResponseField name="401" type="error">
+  ```json
+  {"error": "Invalid API key"}
+  ```
+  The API key doesn't exist or is malformed
+</ResponseField>
+
+<ResponseField name="401" type="error">
+  ```json
+  {"error": "API key is expired or revoked"}
+  ```
+  The API key has expired or been revoked
+</ResponseField>
+
+<ResponseField name="403" type="error">
+  ```json
+  {"error": "Insufficient permissions for transactions:write"}
+  ```
+  The API key lacks the required scope
+</ResponseField>
+
+## Last Used Tracking
+
+Blnk automatically tracks when each API key was last used. The `last_used_at` timestamp is updated in the background on each successful request.
+
+## Best Practices
+
+<Tip>
+1. **Use scoped keys**: Create API keys with minimal required permissions
+2. **Set expiration dates**: Use reasonable expiry times for enhanced security
+3. **Rotate keys regularly**: Create new keys and revoke old ones periodically
+4. **Use different keys per service**: Don't share keys across multiple services
+5. **Secure key storage**: Store keys in environment variables or secure vaults
+6. **Monitor usage**: Review `last_used_at` to identify unused keys
+</Tip>
+
+## Public Endpoints
+
+The following endpoints are publicly accessible without authentication:
+
+- `GET /` - Server health check
+- `GET /health` - Health endpoint
+
+All other endpoints require authentication when secure mode is enabled.
+
+## Example: Complete Authentication Flow
+
+### Step 1: Configure Master Key
+
+```bash
+export BLNK_SERVER_SECURE=true
+export BLNK_SERVER_SECRET_KEY="master_key_12345"
+```
+
+### Step 2: Create an API Key
+
+```bash
+curl -X POST http://localhost:5001/api-keys \
+  -H "X-Blnk-Key: master_key_12345" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Analytics Service",
+    "owner": "analytics-team",
+    "scopes": ["transactions:read", "balances:read"],
+    "expires_at": "2024-06-30T23:59:59Z"
+  }'
+```
+
+### Step 3: Use the API Key
+
+```bash
+curl -X GET http://localhost:5001/transactions \
+  -H "X-Blnk-Key: blnk_sk_returned_from_step_2"
+```
+
+### Step 4: Revoke When Done
+
+```bash
+curl -X DELETE "http://localhost:5001/api-keys/key_id?owner=analytics-team" \
+  -H "X-Blnk-Key: master_key_12345"
+```

@@ -1,0 +1,95 @@
+---
+title: Update Ledger
+api: PUT /ledgers/:id
+description: Update an existing ledger's name
+---
+
+Update the name of an existing ledger. Currently, only the ledger name can be updated.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the ledger to update
+</ParamField>
+
+## Request Body
+
+<ParamField body="name" type="string" required>
+  The new name for the ledger. This field is required and cannot be empty.
+</ParamField>
+
+## Response
+
+<ResponseField name="ledger_id" type="string">
+  Unique identifier for the ledger
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The updated name of the ledger
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp of when the ledger was created
+</ResponseField>
+
+<ResponseField name="meta_data" type="object">
+  Custom metadata associated with the ledger
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl -X PUT https://YOUR_BLNK_INSTANCE_URL/ledgers/ldg_0a3b7c7e-e7a8-4f1e-9f6a-3d4c8b2e1a5f \
+  -H 'Content-Type: application/json' \
+  -H 'X-Blnk-Key: YOUR_API_KEY' \
+  -d '{
+    "name": "Updated Customer Wallets"
+  }'
+```
+
+```json Request
+{
+  "name": "Updated Customer Wallets"
+}
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "ledger_id": "ldg_0a3b7c7e-e7a8-4f1e-9f6a-3d4c8b2e1a5f",
+  "name": "Updated Customer Wallets",
+  "created_at": "2024-01-15T10:30:00Z",
+  "meta_data": {
+    "region": "US",
+    "project_id": "proj_123"
+  }
+}
+```
+
+```json 400 - Missing Name
+{
+  "errors": "name: cannot be blank"
+}
+```
+
+```json 400 - Missing ID
+{
+  "error": "id is required. Pass id in the route /:id"
+}
+```
+
+```json 400 - Ledger Not Found
+{
+  "error": "ledger not found"
+}
+```
+</ResponseExample>
+
+## Usage Notes
+
+- The ledger ID must be provided in the URL path
+- The `name` field is required and must not be empty
+- Only the ledger name can be updated; `meta_data` and other fields are immutable after creation
+- The `created_at` timestamp remains unchanged after updates
+- Updating a ledger name does not affect existing balances or accounts associated with it
+- Use descriptive names that clearly identify the purpose of the ledger

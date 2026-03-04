@@ -1,0 +1,270 @@
+---
+title: Update Balance Monitor
+description: Modify an existing balance monitor configuration
+api: PUT /balance-monitors/:id
+---
+
+Update the configuration of an existing balance monitor. This allows you to change the alert conditions, webhook URL, or other settings without deleting and recreating the monitor.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the balance monitor to update
+</ParamField>
+
+## Request Body
+
+<ParamField body="balance_id" type="string">
+  The ID of the balance to monitor (cannot be changed after creation)
+</ParamField>
+
+<ParamField body="condition" type="object">
+  The updated alert condition
+  
+  <Expandable title="Condition Properties">
+    <ParamField body="field" type="string">
+      The balance field to monitor. Available options:
+      - `balance` - The net balance (credits - debits)
+      - `debit_balance` - Total debits on the balance
+      - `credit_balance` - Total credits on the balance
+      - `inflight_balance` - Balance of pending transactions
+      - `inflight_debit_balance` - Pending debit transactions
+      - `inflight_credit_balance` - Pending credit transactions
+    </ParamField>
+    
+    <ParamField body="operator" type="string">
+      The comparison operator:
+      - `>` - Greater than
+      - `<` - Less than
+      - `>=` - Greater than or equal to
+      - `<=` - Less than or equal to
+      - `==` - Equal to
+      - `!=` - Not equal to
+    </ParamField>
+    
+    <ParamField body="value" type="float">
+      The new threshold value (in decimal format)
+    </ParamField>
+    
+    <ParamField body="precision" type="float">
+      The currency precision multiplier
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="description" type="string">
+  Optional description of the monitor
+</ParamField>
+
+<ParamField body="call_back_url" type="string">
+  The webhook URL to call when the condition is met
+</ParamField>
+
+## Response
+
+Returns a success message when the monitor is updated successfully.
+
+<ResponseField name="message" type="string">
+  Confirmation message indicating successful update
+</ResponseField>
+
+<RequestExample>
+```json Update Threshold
+{
+  "balance_id": "bln_0987654321",
+  "condition": {
+    "field": "balance",
+    "operator": "<",
+    "value": 50.00,
+    "precision": 100
+  },
+  "description": "Updated low balance threshold",
+  "call_back_url": "https://api.example.com/webhooks/low-balance"
+}
+```
+
+```json Change Operator
+{
+  "balance_id": "bln_0987654321",
+  "condition": {
+    "field": "balance",
+    "operator": "<=",
+    "value": 100.00,
+    "precision": 100
+  },
+  "description": "Low balance or zero balance alert"
+}
+```
+
+```json Update Webhook URL
+{
+  "balance_id": "bln_0987654321",
+  "condition": {
+    "field": "credit_balance",
+    "operator": ">",
+    "value": 10000.00,
+    "precision": 100
+  },
+  "call_back_url": "https://new-endpoint.example.com/webhooks/balance"
+}
+```
+
+```bash cURL
+curl --request PUT \
+  --url https://api.blnk.io/balance-monitors/mon_1234567890 \
+  --header 'Authorization: Bearer YOUR_API_KEY' \
+  --header 'Content-Type: application/json' \
+  --data '{
+    "balance_id": "bln_0987654321",
+    "condition": {
+      "field": "balance",
+      "operator": "<",
+      "value": 50.00,
+      "precision": 100
+    },
+    "description": "Updated low balance threshold"
+  }'
+```
+
+```javascript Node.js
+const monitorId = 'mon_1234567890';
+
+const response = await fetch(
+  `https://api.blnk.io/balance-monitors/${monitorId}`,
+  {
+    method: 'PUT',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      balance_id: 'bln_0987654321',
+      condition: {
+        field: 'balance',
+        operator: '<',
+        value: 50.00,
+        precision: 100
+      },
+      description: 'Updated low balance threshold'
+    })
+  }
+);
+
+const result = await response.json();
+console.log(result.message);
+```
+
+```python Python
+import requests
+
+monitor_id = 'mon_1234567890'
+
+response = requests.put(
+    f'https://api.blnk.io/balance-monitors/{monitor_id}',
+    headers={
+        'Authorization': 'Bearer YOUR_API_KEY',
+        'Content-Type': 'application/json'
+    },
+    json={
+        'balance_id': 'bln_0987654321',
+        'condition': {
+            'field': 'balance',
+            'operator': '<',
+            'value': 50.00,
+            'precision': 100
+        },
+        'description': 'Updated low balance threshold'
+    }
+)
+
+result = response.json()
+print(result['message'])
+```
+
+```go Go
+monitorID := "mon_1234567890"
+
+payload := map[string]interface{}{
+    "balance_id": "bln_0987654321",
+    "condition": map[string]interface{}{
+        "field":     "balance",
+        "operator":  "<",
+        "value":     50.00,
+        "precision": 100,
+    },
+    "description": "Updated low balance threshold",
+}
+
+jsonData, _ := json.Marshal(payload)
+
+req, _ := http.NewRequest("PUT", 
+    "https://api.blnk.io/balance-monitors/" + monitorID, 
+    bytes.NewBuffer(jsonData))
+req.Header.Add("Authorization", "Bearer YOUR_API_KEY")
+req.Header.Add("Content-Type", "application/json")
+
+client := &http.Client{}
+resp, err := client.Do(req)
+if err != nil {
+    log.Fatal(err)
+}
+defer resp.Body.Close()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+{
+  "message": "BalanceMonitor updated successfully"
+}
+```
+
+```json 400 - Missing ID
+{
+  "error": "id is required. pass id in the route /:id"
+}
+```
+
+```json 400 - Validation Error
+{
+  "error": "invalid field value"
+}
+```
+
+```json 400 - Not Found
+{
+  "error": "balance monitor not found"
+}
+```
+</ResponseExample>
+
+## Use Cases
+
+### Adjust Alert Thresholds
+Modify warning levels based on changing business requirements or account behavior.
+
+### Update Webhook Endpoints
+Change the destination URL for alerts without disrupting monitoring.
+
+### Refine Conditions
+Switch operators or monitored fields to better match your alerting needs.
+
+### Seasonal Adjustments
+Update thresholds for seasonal business patterns or promotional periods.
+
+## Important Notes
+
+- The monitor ID in the URL path cannot be changed
+- All fields in the request body are applied to the monitor (partial updates require sending the complete object)
+- The balance_id should remain consistent with the original monitor configuration
+- Updates take effect immediately and apply to subsequent transactions
+- Monitor cache is invalidated on update to ensure immediate application
+- Consider the precision value when updating thresholds to ensure accurate comparisons
+
+## Best Practices
+
+1. **Always include precision**: Ensure the precision value matches your balance's currency precision
+2. **Test webhook URLs**: Verify your webhook endpoint is accessible before updating
+3. **Document changes**: Use the description field to track why thresholds were changed
+4. **Gradual adjustments**: When lowering alert thresholds, do so gradually to avoid alert fatigue
+5. **Monitor after updates**: Watch for alerts after updating to ensure conditions work as expected

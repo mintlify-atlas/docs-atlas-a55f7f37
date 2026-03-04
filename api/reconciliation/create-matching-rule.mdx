@@ -1,0 +1,184 @@
+---
+title: 'Create Matching Rule'
+description: 'Create a rule for matching external and internal transactions'
+---
+
+## Endpoint
+
+```
+POST /reconciliation/matching-rules
+```
+
+Creates a matching rule that defines how external transactions should be matched with internal Blnk transactions during reconciliation. Rules can specify criteria for matching based on amount, reference, date, and other fields.
+
+## Request Body
+
+<ParamField body="name" type="string" required>
+  A descriptive name for the matching rule
+</ParamField>
+
+<ParamField body="description" type="string">
+  A detailed description of what this rule matches and when to use it
+</ParamField>
+
+<ParamField body="criteria" type="array" required>
+  Array of matching criteria that define how to match transactions
+  <Expandable title="Criteria Object">
+    <ParamField body="field" type="string" required>
+      The field to match on. Supported values:
+      - `amount`: Transaction amount
+      - `reference`: Transaction reference
+      - `date`: Transaction date
+      - `currency`: Currency code
+      - `description`: Transaction description
+    </ParamField>
+    <ParamField body="operator" type="string" required>
+      The comparison operator. Supported values:
+      - `eq`: Exact match
+      - `contains`: Field contains the value
+      - `starts_with`: Field starts with the value
+      - `ends_with`: Field ends with the value
+      - `within_range`: For date/amount ranges
+    </ParamField>
+    <ParamField body="value" type="string">
+      The value to match against (required for most operators)
+    </ParamField>
+    <ParamField body="pattern" type="string">
+      A regex pattern for advanced matching
+    </ParamField>
+    <ParamField body="allowable_drift" type="number">
+      For amount matching, the acceptable difference between amounts (e.g., 0.01 for one cent difference)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Response
+
+<ResponseField name="rule_id" type="string">
+  The unique identifier for the created matching rule
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The name of the matching rule
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  The description of the matching rule
+</ResponseField>
+
+<ResponseField name="criteria" type="array">
+  The array of matching criteria
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Timestamp when the rule was created (ISO 8601 format)
+</ResponseField>
+
+<ResponseField name="updated_at" type="string">
+  Timestamp when the rule was last updated
+</ResponseField>
+
+## Example Request
+
+### Exact Amount and Reference Match
+
+```json
+{
+  "name": "Stripe Payment Match",
+  "description": "Matches Stripe payments by exact amount and reference",
+  "criteria": [
+    {
+      "field": "amount",
+      "operator": "eq",
+      "allowable_drift": 0.01
+    },
+    {
+      "field": "reference",
+      "operator": "eq"
+    }
+  ]
+}
+```
+
+### Date Range with Amount Matching
+
+```json
+{
+  "name": "Bank Statement Match",
+  "description": "Matches bank statement entries within a 2-day window",
+  "criteria": [
+    {
+      "field": "amount",
+      "operator": "eq",
+      "allowable_drift": 0.0
+    },
+    {
+      "field": "date",
+      "operator": "within_range",
+      "value": "2d"
+    }
+  ]
+}
+```
+
+### Pattern Matching on Description
+
+```json
+{
+  "name": "Invoice Payment Match",
+  "description": "Matches payments with invoice references in description",
+  "criteria": [
+    {
+      "field": "description",
+      "operator": "contains",
+      "value": "INV-"
+    },
+    {
+      "field": "amount",
+      "operator": "eq",
+      "allowable_drift": 0.0
+    }
+  ]
+}
+```
+
+## Example Response
+
+```json
+{
+  "rule_id": "rule_xyz789",
+  "name": "Stripe Payment Match",
+  "description": "Matches Stripe payments by exact amount and reference",
+  "criteria": [
+    {
+      "field": "amount",
+      "operator": "eq",
+      "allowable_drift": 0.01
+    },
+    {
+      "field": "reference",
+      "operator": "eq"
+    }
+  ],
+  "created_at": "2024-03-04T12:00:00Z",
+  "updated_at": "2024-03-04T12:00:00Z"
+}
+```
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+### Common Errors
+
+- **400 Bad Request**: Invalid request body or criteria
+- **500 Internal Server Error**: Failed to create matching rule
+
+## Best Practices
+
+1. **Start with strict rules**: Begin with exact matches and gradually relax criteria if needed
+2. **Use allowable drift carefully**: For amounts, account for rounding differences or fees
+3. **Combine multiple criteria**: Use multiple matching criteria for more accurate matches
+4. **Test with dry runs**: Use the dry run option when starting reconciliation to validate rules

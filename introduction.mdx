@@ -1,0 +1,130 @@
+---
+title: Introduction
+description: Learn about Blnk - an open-source financial ledger for building fintech products with double-entry accounting, multi-currency support, and automated reconciliation.
+---
+
+Blnk is a production-grade, open-source financial ledger that provides developers with the building blocks to **build and ship fintech products fast** without compromising on compliance and correctness.
+
+## What is Blnk?
+
+At its core, Blnk is a double-entry accounting system designed specifically for modern fintech applications. It handles the complex financial operations that underpin digital banking, wallets, payments, lending, and trading platforms - allowing you to focus on building great user experiences.
+
+## Core Capabilities
+
+Blnk consists of three main components:
+
+<CardGroup cols={3}>
+  <Card title="Ledger" icon="book">
+    Double-entry ledger for managing balances and recording transaction workflows with features like balance monitoring, snapshots, inflight transactions, scheduling, overdrafts, and bulk operations.
+  </Card>
+  <Card title="Reconciliation" icon="check-double">
+    Automatically match external records like bank statements to your internal ledger with custom matching rules and reconciliation strategies.
+  </Card>
+  <Card title="Identity Management" icon="user-shield">
+    Create and manage user identities with PII tokenization features and the ability to link to balances and transactions.
+  </Card>
+</CardGroup>
+
+## Key Features
+
+### Double-Entry Accounting
+Every transaction in Blnk follows the double-entry accounting principle, ensuring your books always balance. Debits always equal credits, providing an audit trail for every financial movement.
+
+### Multi-Currency Support
+Natively handle multiple currencies with configurable precision. Each balance can specify its own currency and precision multiplier for accurate representation of fractional units.
+
+### Inflight Transactions
+Hold funds temporarily with inflight transactions - perfect for authorization holds, pending payments, or escrow scenarios. Commit or void them based on your business logic.
+
+### Balance Monitoring
+Set up real-time monitors on balances with custom conditions. Get notified via webhooks when balances hit thresholds, go negative, or meet any custom criteria.
+
+### Historical Balances
+Query balance states at any point in time. Blnk maintains snapshots and can reconstruct historical balance states from transaction history.
+
+### Reconciliation Engine
+Automatically reconcile internal transactions with external data sources using customizable matching rules and strategies (one-to-one, one-to-many, many-to-one).
+
+### Distributed Architecture
+Built for scale with Redis-backed queuing, PostgreSQL for persistence, and worker processes for background job processing. Rate limiting and connection pooling ensure stable operation under load.
+
+### PII Tokenization
+Securely tokenize sensitive personally identifiable information (PII) with AES-256 encryption. Link identities to balances and transactions while keeping sensitive data protected.
+
+## Use Cases
+
+Developers use Blnk to build:
+
+<CardGroup cols={2}>
+  <Card title="Wallet Management" icon="wallet">
+    Digital wallets with multi-currency support, transaction history, and real-time balance updates.
+  </Card>
+  <Card title="Digital Banking" icon="building-columns">
+    Deposits, withdrawals, transfers, and account management for neobanks and banking-as-a-service platforms.
+  </Card>
+  <Card title="Order Exchange" icon="arrow-right-arrow-left">
+    Trading platforms for crypto, stocks, or commodities with real-time settlement and reconciliation.
+  </Card>
+  <Card title="Lending" icon="hand-holding-dollar">
+    Loan origination, disbursement, repayment tracking, and interest calculations.
+  </Card>
+  <Card title="Loyalty Points" icon="star">
+    Points accrual, redemption, and expiration tracking for rewards programs.
+  </Card>
+  <Card title="Escrow Payments" icon="shield-halved">
+    Hold funds in escrow with automated release conditions and dispute resolution.
+  </Card>
+  <Card title="AI Billing" icon="microchip">
+    Usage-based billing for AI/ML platforms with precise metering and invoicing.
+  </Card>
+  <Card title="Marketplace Payments" icon="store">
+    Split payments, commission tracking, and seller payouts for multi-vendor platforms.
+  </Card>
+</CardGroup>
+
+## Why Blnk?
+
+<AccordionGroup>
+  <Accordion title="Built for Compliance">
+    Blnk's double-entry architecture ensures your financial records are always accurate and auditable. Every transaction is immutable and traceable, meeting regulatory requirements for financial record-keeping.
+  </Accordion>
+  
+  <Accordion title="Production-Ready from Day One">
+    Battle-tested features like distributed queuing, worker pools, rate limiting, and connection pooling ensure Blnk can handle production workloads from the start.
+  </Accordion>
+  
+  <Accordion title="Developer-First Design">
+    Clean REST APIs, comprehensive documentation, and real-world examples help you integrate Blnk quickly. Focus on your product, not plumbing.
+  </Accordion>
+  
+  <Accordion title="Open Source & Extensible">
+    Licensed under Apache 2.0, Blnk is fully open source. Customize it to your needs, contribute improvements, or deploy it anywhere.
+  </Accordion>
+</AccordionGroup>
+
+## Architecture Overview
+
+Blnk is built with a distributed architecture designed for reliability and scale:
+
+- **PostgreSQL** - Primary data store for ledgers, balances, transactions, and identities
+- **Redis** - Queue backend for transaction processing, webhooks, and background jobs
+- **Typesense** - Search engine for fast filtering and querying across entities
+- **Workers** - Dedicated processes for async transaction processing and webhook delivery
+- **API Server** - REST API with authentication, rate limiting, and security headers
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install Blnk using Docker Compose and configure your first instance
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Create your first ledger, balance, and transaction in minutes
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration">
+    Learn about all configuration options and deployment scenarios
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the complete API documentation
+  </Card>
+</CardGroup>

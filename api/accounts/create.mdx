@@ -1,0 +1,131 @@
+---
+title: 'Create Account'
+description: 'Create a new account in Blnk'
+---
+
+## Endpoint
+
+```
+POST /accounts
+```
+
+Creates a new account in your Blnk ledger. Accounts are used to track balances for users, entities, or any financial resource in your system.
+
+## Request Body
+
+<ParamField body="bank_name" type="string">
+  The name of the bank or financial institution
+</ParamField>
+
+<ParamField body="number" type="string">
+  The account number. This should be unique within your system
+</ParamField>
+
+<ParamField body="currency" type="string" required>
+  The currency code for the account (e.g., USD, EUR, GBP)
+</ParamField>
+
+<ParamField body="identity_id" type="string">
+  The ID of the identity (user/entity) that owns this account
+</ParamField>
+
+<ParamField body="ledger_id" type="string">
+  The ID of the ledger this account belongs to. If not provided, the account will be created in the general ledger
+</ParamField>
+
+<ParamField body="balance_id" type="string">
+  The ID of an existing balance to associate with this account. If not provided, a new balance will be created automatically
+</ParamField>
+
+<ParamField body="meta_data" type="object">
+  Additional metadata to store with the account. Can contain any key-value pairs for custom data
+</ParamField>
+
+## Response
+
+<ResponseField name="account_id" type="string">
+  The unique identifier for the created account
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The account name
+</ResponseField>
+
+<ResponseField name="number" type="string">
+  The account number
+</ResponseField>
+
+<ResponseField name="bank_name" type="string">
+  The bank or financial institution name
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  The currency code for the account
+</ResponseField>
+
+<ResponseField name="balance_id" type="string">
+  The ID of the associated balance
+</ResponseField>
+
+<ResponseField name="identity_id" type="string">
+  The ID of the identity that owns this account
+</ResponseField>
+
+<ResponseField name="ledger_id" type="string">
+  The ID of the ledger this account belongs to
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  The timestamp when the account was created (ISO 8601 format)
+</ResponseField>
+
+<ResponseField name="meta_data" type="object">
+  Custom metadata associated with the account
+</ResponseField>
+
+## Example Request
+
+```json
+{
+  "bank_name": "Blnk Bank",
+  "number": "1234567890",
+  "currency": "USD",
+  "identity_id": "idt_123abc",
+  "ledger_id": "ldg_456def",
+  "meta_data": {
+    "account_type": "savings",
+    "branch": "main"
+  }
+}
+```
+
+## Example Response
+
+```json
+{
+  "account_id": "acc_789ghi",
+  "name": "",
+  "number": "1234567890",
+  "bank_name": "Blnk Bank",
+  "currency": "USD",
+  "balance_id": "bln_321xyz",
+  "identity_id": "idt_123abc",
+  "ledger_id": "ldg_456def",
+  "created_at": "2024-03-04T12:00:00Z",
+  "meta_data": {
+    "account_type": "savings",
+    "branch": "main"
+  }
+}
+```
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+### Common Errors
+
+- **400 Bad Request**: Invalid request body or validation error
+- **500 Internal Server Error**: Server error during account creation

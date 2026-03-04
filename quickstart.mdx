@@ -1,80 +1,400 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick Start
+description: Create your first ledger, balance, and transaction in Blnk to understand the core workflow of the financial ledger.
 ---
 
-## Get started in three steps
-
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This guide walks you through creating a complete transaction flow in Blnk: setting up a ledger, creating balances, and recording your first transaction.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  Make sure you've [installed Blnk](/installation) and the server is running at `http://localhost:5001` before proceeding.
 </Note>
+
+## Understanding the Basics
+
+Before we start, let's understand the core concepts:
+
+- **Ledger**: A container for organizing related balances (e.g., "Customer Wallets", "Merchant Accounts")
+- **Balance**: An account that holds funds in a specific currency (e.g., a user's USD wallet)
+- **Transaction**: A movement of funds from a source balance to a destination balance
+
+## Step 1: Create a Ledger
+
+Ledgers organize your balances into logical groups. Let's create a ledger for customer wallets:
+
+<CodeGroup>
+```bash cURL
+curl -X POST http://localhost:5001/ledgers \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Customer Wallets",
+    "meta_data": {
+      "project": "main",
+      "description": "Ledger for all customer wallet balances"
+    }
+  }'
+```
+
+```javascript JavaScript
+const response = await fetch('http://localhost:5001/ledgers', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    name: 'Customer Wallets',
+    meta_data: {
+      project: 'main',
+      description: 'Ledger for all customer wallet balances'
+    }
+  })
+});
+
+const ledger = await response.json();
+console.log('Ledger created:', ledger.ledger_id);
+```
+
+```python Python
+import requests
+
+response = requests.post('http://localhost:5001/ledgers', json={
+    'name': 'Customer Wallets',
+    'meta_data': {
+        'project': 'main',
+        'description': 'Ledger for all customer wallet balances'
+    }
+})
+
+ledger = response.json()
+print(f"Ledger created: {ledger['ledger_id']}")
+```
+</CodeGroup>
+
+**Response:**
+```json
+{
+  "ledger_id": "ldg_0be8a647-e155-4e2c-9fea-2e7cf1f14e23",
+  "name": "Customer Wallets",
+  "created_at": "2024-01-15T10:30:00Z",
+  "meta_data": {
+    "project": "main",
+    "description": "Ledger for all customer wallet balances"
+  }
+}
+```
+
+<Tip>
+  Save the `ledger_id` - you'll need it to create balances in this ledger.
+</Tip>
+
+## Step 2: Create Balances
+
+Now let's create two balances: one for Alice and one for Bob. Each balance represents a wallet that can hold funds.
+
+### Create Alice's Balance
+
+<CodeGroup>
+```bash cURL
+curl -X POST http://localhost:5001/balances \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ledger_id": "ldg_0be8a647-e155-4e2c-9fea-2e7cf1f14e23",
+    "currency": "USD",
+    "meta_data": {
+      "customer_name": "Alice Johnson",
+      "customer_id": "cust_alice_001"
+    }
+  }'
+```
+
+```javascript JavaScript
+const aliceBalance = await fetch('http://localhost:5001/balances', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    ledger_id: 'ldg_0be8a647-e155-4e2c-9fea-2e7cf1f14e23',
+    currency: 'USD',
+    meta_data: {
+      customer_name: 'Alice Johnson',
+      customer_id: 'cust_alice_001'
+    }
+  })
+}).then(r => r.json());
+
+console.log('Alice balance:', aliceBalance.balance_id);
+```
+
+```python Python
+alice = requests.post('http://localhost:5001/balances', json={
+    'ledger_id': 'ldg_0be8a647-e155-4e2c-9fea-2e7cf1f14e23',
+    'currency': 'USD',
+    'meta_data': {
+        'customer_name': 'Alice Johnson',
+        'customer_id': 'cust_alice_001'
+    }
+}).json()
+
+print(f"Alice balance: {alice['balance_id']}")
+```
+</CodeGroup>
+
+**Response:**
+```json
+{
+  "balance_id": "bln_a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "ledger_id": "ldg_0be8a647-e155-4e2c-9fea-2e7cf1f14e23",
+  "balance": 0,
+  "credit_balance": 0,
+  "debit_balance": 0,
+  "inflight_balance": 0,
+  "currency": "USD",
+  "currency_multiplier": 100,
+  "created_at": "2024-01-15T10:35:00Z",
+  "meta_data": {
+    "customer_name": "Alice Johnson",
+    "customer_id": "cust_alice_001"
+  }
+}
+```
+
+### Create Bob's Balance
+
+Repeat the same process for Bob:
+
+```bash
+curl -X POST http://localhost:5001/balances \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ledger_id": "ldg_0be8a647-e155-4e2c-9fea-2e7cf1f14e23",
+    "currency": "USD",
+    "meta_data": {
+      "customer_name": "Bob Smith",
+      "customer_id": "cust_bob_002"
+    }
+  }'
+```
+
+<Note>
+  **Currency Multiplier**: Blnk uses `currency_multiplier` to handle fractional amounts. For USD, the default is 100 (representing cents). A balance of 1000 equals $10.00.
+</Note>
+
+## Step 3: Record a Transaction
+
+Now let's record a transaction sending $50.00 from Alice to Bob:
+
+<CodeGroup>
+```bash cURL
+curl -X POST http://localhost:5001/transactions \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 50.00,
+    "precision": 100,
+    "reference": "ref_transfer_001",
+    "currency": "USD",
+    "source": "bln_a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "destination": "bln_b2c3d4e5-f6g7-8901-bcde-fg2345678901",
+    "description": "Payment for services",
+    "meta_data": {
+      "type": "p2p_transfer",
+      "invoice_id": "inv_12345"
+    }
+  }'
+```
+
+```javascript JavaScript
+const transaction = await fetch('http://localhost:5001/transactions', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    amount: 50.00,
+    precision: 100,
+    reference: 'ref_transfer_001',
+    currency: 'USD',
+    source: 'bln_a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    destination: 'bln_b2c3d4e5-f6g7-8901-bcde-fg2345678901',
+    description: 'Payment for services',
+    meta_data: {
+      type: 'p2p_transfer',
+      invoice_id: 'inv_12345'
+    }
+  })
+}).then(r => r.json());
+
+console.log('Transaction:', transaction.transaction_id);
+```
+
+```python Python
+transaction = requests.post('http://localhost:5001/transactions', json={
+    'amount': 50.00,
+    'precision': 100,
+    'reference': 'ref_transfer_001',
+    'currency': 'USD',
+    'source': 'bln_a1b2c3d4-e5f6-7890-abcd-ef1234567890',
+    'destination': 'bln_b2c3d4e5-f6g7-8901-bcde-fg2345678901',
+    'description': 'Payment for services',
+    'meta_data': {
+        'type': 'p2p_transfer',
+        'invoice_id': 'inv_12345'
+    }
+}).json()
+
+print(f"Transaction: {transaction['transaction_id']}")
+```
+</CodeGroup>
+
+**Response:**
+```json
+{
+  "transaction_id": "txn_c1d2e3f4-g5h6-7890-cdef-gh3456789012",
+  "source": "bln_a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "destination": "bln_b2c3d4e5-f6g7-8901-bcde-fg2345678901",
+  "reference": "ref_transfer_001",
+  "amount": 50.00,
+  "precise_amount": 5000,
+  "precision": 100,
+  "currency": "USD",
+  "description": "Payment for services",
+  "status": "QUEUED",
+  "created_at": "2024-01-15T10:40:00Z",
+  "meta_data": {
+    "type": "p2p_transfer",
+    "invoice_id": "inv_12345"
+  }
+}
+```
+
+<Info>
+  **Transaction Status**: Transactions start as `QUEUED` and are processed asynchronously by workers. The status will change to `APPLIED` once processing completes (usually within milliseconds).
+</Info>
+
+## Step 4: Verify the Transaction
+
+Let's check the transaction status and verify the balances were updated:
+
+### Get Transaction by Reference
+
+```bash
+curl http://localhost:5001/transactions/reference/ref_transfer_001
+```
+
+**Response:**
+```json
+{
+  "transaction_id": "txn_c1d2e3f4-g5h6-7890-cdef-gh3456789012",
+  "source": "bln_a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "destination": "bln_b2c3d4e5-f6g7-8901-bcde-fg2345678901",
+  "reference": "ref_transfer_001",
+  "amount": 50.00,
+  "precise_amount": 5000,
+  "currency": "USD",
+  "status": "APPLIED",
+  "hash": "550e8400-e29b-41d4-a716-446655440000",
+  "created_at": "2024-01-15T10:40:00Z"
+}
+```
+
+### Check Alice's Balance
+
+```bash
+curl http://localhost:5001/balances/bln_a1b2c3d4-e5f6-7890-abcd-ef1234567890
+```
+
+**Response:**
+```json
+{
+  "balance_id": "bln_a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "balance": -5000,
+  "credit_balance": 0,
+  "debit_balance": 5000,
+  "currency": "USD",
+  "currency_multiplier": 100
+}
+```
+
+<Note>
+  Alice's balance is -5000 (representing -$50.00 in precise format). The debit balance increased by 5000, showing money left her account.
+</Note>
+
+### Check Bob's Balance
+
+```bash
+curl http://localhost:5001/balances/bln_b2c3d4e5-f6g7-8901-bcde-fg2345678901
+```
+
+**Response:**
+```json
+{
+  "balance_id": "bln_b2c3d4e5-f6g7-8901-bcde-fg2345678901",
+  "balance": 5000,
+  "credit_balance": 5000,
+  "debit_balance": 0,
+  "currency": "USD",
+  "currency_multiplier": 100
+}
+```
+
+<Note>
+  Bob's balance is 5000 (representing $50.00). The credit balance increased by 5000, showing money entered his account.
+</Note>
+
+## Understanding Balance Fields
+
+Blnk tracks multiple balance dimensions:
+
+- **balance**: Net balance (credits - debits)
+- **credit_balance**: Total credits (money in)
+- **debit_balance**: Total debits (money out)
+- **inflight_balance**: Funds held in pending transactions
+- **currency_multiplier**: Precision multiplier (100 for cents, 1000000 for crypto)
+
+## Next Steps
+
+Now that you understand the basics, explore more advanced features:
+
+<CardGroup cols={2}>
+  <Card title="Inflight Transactions" icon="clock">
+    Hold funds temporarily and commit or void them later
+  </Card>
+  <Card title="Multiple Destinations" icon="arrow-right-arrow-left">
+    Split a single transaction across multiple recipients
+  </Card>
+  <Card title="Balance Monitors" icon="bell">
+    Set up webhooks for balance threshold alerts
+  </Card>
+  <Card title="Reconciliation" icon="check-double">
+    Match internal transactions with external records
+  </Card>
+</CardGroup>
+
+## Common Operations
+
+<AccordionGroup>
+  <Accordion title="Get All Transactions">
+    ```bash
+    curl "http://localhost:5001/transactions?limit=20&offset=0"
+    ```
+  </Accordion>
+
+  <Accordion title="Get All Balances in a Ledger">
+    ```bash
+    curl "http://localhost:5001/balances?limit=20&offset=0"
+    ```
+  </Accordion>
+
+  <Accordion title="Get Transaction by ID">
+    ```bash
+    curl http://localhost:5001/transactions/txn_c1d2e3f4-g5h6-7890-cdef-gh3456789012
+    ```
+  </Accordion>
+
+  <Accordion title="Filter Balances by Currency">
+    ```bash
+    curl -X POST http://localhost:5001/balances/filter \
+      -H "Content-Type: application/json" \
+      -d '{
+        "filters": [
+          {"field": "currency", "operator": "eq", "value": "USD"}
+        ],
+        "limit": 20,
+        "offset": 0
+      }'
+    ```
+  </Accordion>
+</AccordionGroup>

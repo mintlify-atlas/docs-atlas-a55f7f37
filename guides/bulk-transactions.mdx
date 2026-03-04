@@ -1,0 +1,561 @@
+---
+title: Bulk Transactions
+description: Process multiple transactions efficiently in batches
+---
+
+Bulk transactions allow you to process hundreds or thousands of transactions in a single request. This is essential for payroll, mass payouts, dividend distributions, and batch refunds.
+
+## How bulk transactions work
+
+When you submit a bulk transaction request:
+1. Blnk validates all transactions upfront
+2. Processes them in parallel using worker pools
+3. Supports both synchronous and asynchronous modes
+4. Provides atomic or non-atomic processing options
+5. Returns a batch ID for tracking
+
+## Basic bulk transaction
+
+Process multiple transactions in a single request:
+
+<Steps>
+  <Step title="Submit bulk transaction request">
+    ```json
+    POST /transactions/bulk
+    {
+      "transactions": [
+        {
+          "amount": 100.00,
+          "precision": 100,
+          "reference": "payroll_emp_001",
+          "currency": "USD",
+          "source": "bln_company_payroll",
+          "destination": "bln_employee_001",
+          "description": "Monthly salary"
+        },
+        {
+          "amount": 150.00,
+          "precision": 100,
+          "reference": "payroll_emp_002",
+          "currency": "USD",
+          "source": "bln_company_payroll",
+          "destination": "bln_employee_002",
+          "description": "Monthly salary"
+        },
+        {
+          "amount": 120.00,
+          "precision": 100,
+          "reference": "payroll_emp_003",
+          "currency": "USD",
+          "source": "bln_company_payroll",
+          "destination": "bln_employee_003",
+          "description": "Monthly salary"
+        }
+      ]
+    }
+    ```
+  </Step>
+
+  <Step title="Synchronous response">
+    ```json
+    {
+      "batch_id": "batch_abc123xyz",
+      "status": "applied",
+      "transaction_count": 3
+    }
+    ```
+
+    All three transactions are processed immediately and the response confirms success.
+  </Step>
+</Steps>
+
+## Asynchronous processing
+
+For large batches, process asynchronously to avoid timeouts:
+
+<Steps>
+  <Step title="Submit with async flag">
+    ```json
+    POST /transactions/bulk
+    {
+      "transactions": [
+        // ... array of transactions
+      ],
+      "run_async": true
+    }
+    ```
+  </Step>
+
+  <Step title="Immediate response">
+    ```json
+    {
+      "message": "Bulk transaction processing started",
+      "batch_id": "batch_xyz789abc",
+      "status": "processing"
+    }
+    ```
+
+    The request returns immediately with status `processing`.
+  </Step>
+
+  <Step title="Check status via webhook">
+    Set up a webhook to receive completion notifications:
+
+    ```json
+    {
+      "event": "bulk_transaction.completed",
+      "data": {
+        "batch_id": "batch_xyz789abc",
+        "status": "applied",
+        "transaction_count": 1000,
+        "completed_at": "2024-01-15T10:45:00Z"
+      }
+    }
+    ```
+  </Step>
+</Steps>
+
+## Atomic bulk transactions
+
+Ensure all transactions succeed or none are applied:
+
+```json
+POST /transactions/bulk
+{
+  "transactions": [
+    {
+      "amount": 50.00,
+      "precision": 100,
+      "reference": "batch_refund_001",
+      "currency": "USD",
+      "source": "bln_merchant_wallet",
+      "destination": "bln_customer_001"
+    },
+    {
+      "amount": 75.00,
+      "precision": 100,
+      "reference": "batch_refund_002",
+      "currency": "USD",
+      "source": "bln_merchant_wallet",
+      "destination": "bln_customer_002"
+    }
+  ],
+  "atomic": true
+}
+```
+
+<Warning>
+  With `atomic: true`, if ANY transaction fails (e.g., insufficient balance), ALL transactions in the batch are rolled back.
+</Warning>
+
+## Inflight bulk transactions
+
+Create multiple authorization holds at once:
+
+```json
+POST /transactions/bulk
+{
+  "transactions": [
+    {
+      "amount": 100.00,
+      "precision": 100,
+      "reference": "bulk_auth_001",
+      "currency": "USD",
+      "source": "bln_customer_wallet",
+      "destination": "bln_merchant_wallet"
+    },
+    {
+      "amount": 200.00,
+      "precision": 100,
+      "reference": "bulk_auth_002",
+      "currency": "USD",
+      "source": "bln_customer_wallet",
+      "destination": "bln_merchant_wallet"
+    }
+  ],
+  "inflight": true
+}
+```
+
+All transactions in the batch will have `status: "INFLIGHT"`.
+
+## Skip queue option
+
+Process transactions immediately without queueing:
+
+```json
+POST /transactions/bulk
+{
+  "transactions": [
+    // ... transactions
+  ],
+  "skip_queue": true
+}
+```
+
+<Note>
+  Use `skip_queue: true` for high-priority transactions that need immediate processing. This bypasses the normal transaction queue.
+</Note>
+
+## Common use cases
+
+### Payroll processing
+
+```json
+POST /transactions/bulk
+{
+  "transactions": [
+    {
+      "amount": 3500.00,
+      "precision": 100,
+      "reference": "payroll_jan_2024_emp_001",
+      "currency": "USD",
+      "source": "bln_company_payroll_account",
+      "destination": "bln_employee_wallet_001",
+      "description": "January 2024 salary",
+      "meta_data": {
+        "employee_id": "EMP001",
+        "month": "2024-01",
+        "payment_type": "salary"
+      }
+    },
+    {
+      "amount": 4200.00,
+      "precision": 100,
+      "reference": "payroll_jan_2024_emp_002",
+      "currency": "USD",
+      "source": "bln_company_payroll_account",
+      "destination": "bln_employee_wallet_002",
+      "description": "January 2024 salary",
+      "meta_data": {
+        "employee_id": "EMP002",
+        "month": "2024-01",
+        "payment_type": "salary"
+      }
+    }
+    // ... more employees
+  ],
+  "run_async": true,
+  "atomic": true
+}
+```
+
+### Mass refunds
+
+```json
+POST /transactions/bulk
+{
+  "transactions": [
+    {
+      "amount": 29.99,
+      "precision": 100,
+      "reference": "refund_order_12345",
+      "currency": "USD",
+      "source": "bln_merchant_account",
+      "destination": "bln_customer_wallet_001",
+      "description": "Refund for order #12345",
+      "meta_data": {
+        "original_order_id": "12345",
+        "refund_reason": "product_recall"
+      }
+    },
+    {
+      "amount": 49.99,
+      "precision": 100,
+      "reference": "refund_order_12346",
+      "currency": "USD",
+      "source": "bln_merchant_account",
+      "destination": "bln_customer_wallet_002",
+      "description": "Refund for order #12346",
+      "meta_data": {
+        "original_order_id": "12346",
+        "refund_reason": "product_recall"
+      }
+    }
+    // ... more refunds
+  ],
+  "run_async": true
+}
+```
+
+### Dividend distribution
+
+```json
+POST /transactions/bulk
+{
+  "transactions": [
+    {
+      "amount": 150.00,
+      "precision": 100,
+      "reference": "dividend_q4_2024_investor_001",
+      "currency": "USD",
+      "source": "bln_company_dividend_pool",
+      "destination": "bln_investor_wallet_001",
+      "description": "Q4 2024 dividend payment",
+      "meta_data": {
+        "investor_id": "INV001",
+        "shares": 100,
+        "dividend_per_share": 1.50,
+        "quarter": "Q4-2024"
+      }
+    },
+    {
+      "amount": 300.00,
+      "precision": 100,
+      "reference": "dividend_q4_2024_investor_002",
+      "currency": "USD",
+      "source": "bln_company_dividend_pool",
+      "destination": "bln_investor_wallet_002",
+      "description": "Q4 2024 dividend payment",
+      "meta_data": {
+        "investor_id": "INV002",
+        "shares": 200,
+        "dividend_per_share": 1.50,
+        "quarter": "Q4-2024"
+      }
+    }
+    // ... more investors
+  ],
+  "run_async": true,
+  "skip_queue": false
+}
+```
+
+### Creator payouts
+
+```json
+POST /transactions/bulk
+{
+  "transactions": [
+    {
+      "amount": 500.00,
+      "precision": 100,
+      "reference": "payout_creator_jan_001",
+      "currency": "USD",
+      "source": "bln_platform_payout_account",
+      "destination": "bln_creator_wallet_001",
+      "description": "January earnings payout",
+      "meta_data": {
+        "creator_id": "creator_001",
+        "period": "2024-01",
+        "total_views": 50000,
+        "revenue_share": 0.70
+      }
+    },
+    {
+      "amount": 750.00,
+      "precision": 100,
+      "reference": "payout_creator_jan_002",
+      "currency": "USD",
+      "source": "bln_platform_payout_account",
+      "destination": "bln_creator_wallet_002",
+      "description": "January earnings payout",
+      "meta_data": {
+        "creator_id": "creator_002",
+        "period": "2024-01",
+        "total_views": 75000,
+        "revenue_share": 0.70
+      }
+    }
+    // ... more creators
+  ],
+  "run_async": true
+}
+```
+
+## Performance considerations
+
+### Batch size recommendations
+
+<CardGroup cols={2}>
+  <Card title="Small batches (< 100)" icon="gauge-low">
+    Use synchronous mode for immediate results
+  </Card>
+
+  <Card title="Medium batches (100-1000)" icon="gauge-simple">
+    Use async mode with `run_async: true`
+  </Card>
+
+  <Card title="Large batches (> 1000)" icon="gauge-high">
+    Split into multiple async requests
+  </Card>
+
+  <Card title="Atomic batches" icon="shield-halved">
+    Keep under 500 transactions for better performance
+  </Card>
+</CardGroup>
+
+### Worker pool configuration
+
+Blnk processes bulk transactions using worker pools. The default configuration:
+
+```go
+const (
+    asyncBulkSemaphore = semaphore.NewWeighted(100) // max 100 concurrent
+    asyncTxnSemaphore  = semaphore.NewWeighted(20)  // max 20 concurrent processors
+)
+```
+
+From transaction.go:57-58
+
+## Error handling
+
+### Individual transaction failures (non-atomic)
+
+With `atomic: false`, individual failures don't stop the batch:
+
+```json
+{
+  "batch_id": "batch_123",
+  "status": "applied",
+  "transaction_count": 100,
+  "failed_count": 3,
+  "errors": [
+    {
+      "reference": "payroll_emp_042",
+      "error": "insufficient balance"
+    },
+    {
+      "reference": "payroll_emp_055",
+      "error": "balance not found"
+    },
+    {
+      "reference": "payroll_emp_089",
+      "error": "reference already used"
+    }
+  ]
+}
+```
+
+### Atomic batch failure
+
+With `atomic: true`, the entire batch fails if any transaction fails:
+
+```json
+{
+  "error": "transaction rejected",
+  "batch_id": "batch_456",
+  "failed_transaction": "payroll_emp_042",
+  "reason": "insufficient balance"
+}
+```
+
+All transactions in the batch are rolled back.
+
+## Implementation code (from api/transactions.go:456-493)
+
+The bulk transaction handler:
+
+```go
+func (a Api) CreateBulkTransactions(c *gin.Context) {
+    var req model.BulkTransactionRequest
+    if err := c.BindJSON(&req); err != nil {
+        c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body: " + err.Error()})
+        return
+    }
+
+    // Call the service layer to handle bulk transaction creation
+    result, err := a.blnk.CreateBulkTransactions(c.Request.Context(), &req)
+    
+    if err != nil {
+        logrus.WithError(err).WithField("batch_id", result.BatchID).Error("bulk transaction API error")
+        c.JSON(http.StatusBadRequest, gin.H{
+            "error":    result.Error,
+            "batch_id": result.BatchID,
+        })
+        return
+    }
+
+    if req.RunAsync {
+        // Async request acknowledged
+        c.JSON(http.StatusAccepted, gin.H{
+            "message":  "Bulk transaction processing started",
+            "batch_id": result.BatchID,
+            "status":   result.Status,
+        })
+    } else {
+        // Synchronous request completed
+        c.JSON(http.StatusCreated, gin.H{
+            "batch_id":          result.BatchID,
+            "status":            result.Status,
+            "transaction_count": result.TransactionCount,
+        })
+    }
+}
+```
+
+## Best practices
+
+<CardGroup cols={2}>
+  <Card title="Unique references" icon="fingerprint">
+    Ensure each transaction has a unique reference to prevent duplicates
+  </Card>
+
+  <Card title="Use async for scale" icon="rocket">
+    Enable `run_async` for batches over 100 transactions
+  </Card>
+
+  <Card title="Implement webhooks" icon="webhook">
+    Set up webhooks to track async batch completion
+  </Card>
+
+  <Card title="Monitor batch IDs" icon="clipboard-list">
+    Store batch IDs for tracking and reconciliation
+  </Card>
+
+  <Card title="Validate upfront" icon="check-double">
+    Verify balances and data before submitting large batches
+  </Card>
+
+  <Card title="Handle failures gracefully" icon="triangle-exclamation">
+    Implement retry logic for failed transactions
+  </Card>
+</CardGroup>
+
+## Troubleshooting
+
+### Batch timeout
+
+**Problem**: Large synchronous batches timing out
+
+**Solution**: Use `run_async: true` or split into smaller batches
+
+```json
+{
+  "run_async": true
+}
+```
+
+### Insufficient balance for atomic batch
+
+**Problem**: Atomic batch fails due to one insufficient balance
+
+**Solution**: Pre-validate all balances before submitting:
+
+```bash
+for each transaction:
+  GET /balances/{balance_id}
+  verify balance >= transaction.amount
+```
+
+### Duplicate references
+
+**Problem**: Some transactions fail with "reference already used"
+
+**Solution**: Generate unique references with timestamps or UUIDs:
+
+```javascript
+const reference = `payroll_${employeeId}_${Date.now()}`;
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Webhooks" href="/guides/webhooks" icon="webhook">
+    Set up notifications for batch completion
+  </Card>
+
+  <Card title="Reconciliation" href="/guides/reconciliation" icon="scale-balanced">
+    Match bulk transactions with external records
+  </Card>
+</CardGroup>

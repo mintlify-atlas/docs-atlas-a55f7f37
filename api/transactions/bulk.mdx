@@ -1,0 +1,391 @@
+---
+title: Create Bulk Transactions
+api: POST /transactions/bulk
+---
+
+Create multiple transactions in a single batch operation. Supports both synchronous and asynchronous processing with atomic guarantees.
+
+## Request Body
+
+<ParamField body="transactions" type="array" required>
+  Array of transaction objects to create. Each transaction follows the same structure as the [Create Transaction](/api/transactions/create) endpoint.
+</ParamField>
+
+<ParamField body="inflight" type="boolean" default="false">
+  Create all transactions as inflight (pending) transactions. Applies to all transactions in the batch.
+</ParamField>
+
+<ParamField body="atomic" type="boolean" default="false">
+  Ensure all transactions succeed or fail together. If any transaction fails, all successful transactions are rolled back.
+  
+  **Important:** Only available in synchronous mode (`run_async: false`).
+</ParamField>
+
+<ParamField body="run_async" type="boolean" default="false">
+  Process transactions asynchronously in the background.
+  
+  - `true` - Returns immediately with batch ID and processes in background
+  - `false` - Waits for all transactions to complete before returning
+</ParamField>
+
+<ParamField body="skip_queue" type="boolean" default="false">
+  Process transactions synchronously without queuing. Applies to all transactions in the batch.
+</ParamField>
+
+## Response
+
+### Synchronous Response (run_async: false)
+
+<ResponseField name="batch_id" type="string">
+  Unique identifier for this batch operation.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Batch status:
+  - `applied` - All transactions successfully processed
+  - `inflight` - All transactions created as inflight
+</ResponseField>
+
+<ResponseField name="transaction_count" type="integer">
+  Number of transactions successfully created.
+</ResponseField>
+
+### Asynchronous Response (run_async: true)
+
+<ResponseField name="message" type="string">
+  Confirmation message.
+</ResponseField>
+
+<ResponseField name="batch_id" type="string">
+  Unique identifier for tracking this batch operation.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Initial status: `processing`
+</ResponseField>
+
+## Error Response
+
+<ResponseField name="error" type="string">
+  Detailed error message.
+</ResponseField>
+
+<ResponseField name="batch_id" type="string">
+  Batch ID for tracking the failed operation.
+</ResponseField>
+
+<ResponseExample>
+```json Synchronous Success
+{
+  "batch_id": "batch_a1b2c3d4e5f6",
+  "status": "applied",
+  "transaction_count": 3
+}
+```
+
+```json Asynchronous Accepted
+{
+  "message": "Bulk transaction processing started",
+  "batch_id": "batch_b7c8d9e0f1g2",
+  "status": "processing"
+}
+```
+
+```json Error
+{
+  "error": "transaction reference 'txn-001' has already been used",
+  "batch_id": "batch_c3d4e5f6g7h8"
+}
+```
+</ResponseExample>
+
+<RequestExample>
+```bash cURL - Synchronous
+curl -X POST https://api.blnkfinance.com/transactions/bulk \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "transactions": [
+      {
+        "amount": 100.00,
+        "reference": "batch-txn-001",
+        "currency": "USD",
+        "description": "Payment 1",
+        "source": "bln_src123",
+        "destination": "bln_dst456"
+      },
+      {
+        "amount": 200.00,
+        "reference": "batch-txn-002",
+        "currency": "USD",
+        "description": "Payment 2",
+        "source": "bln_src123",
+        "destination": "bln_dst789"
+      }
+    ],
+    "run_async": false
+  }'
+```
+
+```bash cURL - Asynchronous
+curl -X POST https://api.blnkfinance.com/transactions/bulk \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "transactions": [
+      {
+        "amount": 100.00,
+        "reference": "async-txn-001",
+        "currency": "USD",
+        "description": "Payment 1",
+        "source": "bln_src123",
+        "destination": "bln_dst456"
+      }
+    ],
+    "run_async": true
+  }'
+```
+
+```json Request Body - Atomic
+{
+  "transactions": [
+    {
+      "amount": 100.00,
+      "reference": "atomic-001",
+      "currency": "USD",
+      "description": "Transfer 1",
+      "source": "bln_account1",
+      "destination": "bln_account2"
+    },
+    {
+      "amount": 50.00,
+      "reference": "atomic-002",
+      "currency": "USD",
+      "description": "Transfer 2",
+      "source": "bln_account2",
+      "destination": "bln_account3"
+    }
+  ],
+  "atomic": true,
+  "run_async": false
+}
+```
+
+```json Request Body - Inflight Batch
+{
+  "transactions": [
+    {
+      "amount": 75.00,
+      "reference": "batch-auth-001",
+      "currency": "USD",
+      "description": "Card authorization 1",
+      "source": "bln_card123",
+      "destination": "bln_merchant456"
+    },
+    {
+      "amount": 125.00,
+      "reference": "batch-auth-002",
+      "currency": "USD",
+      "description": "Card authorization 2",
+      "source": "bln_card456",
+      "destination": "bln_merchant789"
+    }
+  ],
+  "inflight": true,
+  "run_async": false
+}
+```
+</RequestExample>
+
+## Synchronous vs Asynchronous Processing
+
+### Synchronous Mode (run_async: false)
+
+**Best for:**
+- Small batches (&lt;100 transactions)
+- Immediate confirmation needed
+- Atomic operations required
+
+**Behavior:**
+- API waits for all transactions to complete
+- Returns final status and count
+- Supports atomic transactions
+- Request may take longer for large batches
+
+**Response codes:**
+- `201 Created` - All transactions successful
+- `400 Bad Request` - Validation or processing error
+
+### Asynchronous Mode (run_async: true)
+
+**Best for:**
+- Large batches (>100 transactions)
+- Background processing acceptable
+- Non-atomic operations
+
+**Behavior:**
+- Returns immediately with batch ID
+- Processes transactions in background
+- Does not support atomic operations
+- Maximum 100 concurrent async batches
+
+**Response codes:**
+- `202 Accepted` - Batch queued for processing
+- `400 Bad Request` - Invalid request body
+
+## Atomic Transactions
+
+When `atomic: true` is set, all transactions in the batch are treated as a single unit:
+
+1. All transactions are validated first
+2. All transactions are processed
+3. If any transaction fails:
+   - All successful transactions are rolled back
+   - Entire batch is rejected
+   - Error details are returned
+
+**Important:** Atomic mode is only available in synchronous processing (`run_async: false`).
+
+### Example Atomic Batch
+
+```json
+{
+  "transactions": [
+    {"amount": 100, "reference": "step1", ...},
+    {"amount": 50, "reference": "step2", ...},
+    {"amount": 25, "reference": "step3", ...}
+  ],
+  "atomic": true,
+  "run_async": false
+}
+```
+
+If transaction "step2" fails:
+- Transaction "step1" is rolled back
+- Transaction "step3" is not processed
+- No balance changes occur
+- Error response includes failure details
+
+## Batch Limits
+
+### Concurrency Limits
+
+- **Async batches:** Maximum 100 concurrent
+- **Async transactions:** Maximum 20 concurrent processors
+
+### Batch Size Recommendations
+
+- **Synchronous:** Up to 100 transactions
+- **Asynchronous:** Up to 10,000 transactions
+- **Atomic:** Up to 50 transactions (to ensure fast rollback)
+
+## Transaction Object Structure
+
+Each transaction in the `transactions` array follows the same structure as documented in [Create Transaction](/api/transactions/create):
+
+```json
+{
+  "amount": 100.00,
+  "precise_amount": "10000",  // Alternative to amount
+  "reference": "unique-ref",  // Required, must be unique
+  "currency": "USD",          // Required
+  "description": "...",       // Required
+  "source": "bln_xxx",        // Required (or sources)
+  "destination": "bln_yyy",   // Required (or destinations)
+  "precision": 100,
+  "rate": 1.0,
+  "allow_overdraft": false,
+  "overdraft_limit": 0,
+  "scheduled_for": "2024-01-20T10:00:00+00:00",
+  "sources": [...],           // For multi-source
+  "destinations": [...],      // For multi-destination
+  "meta_data": {}
+}
+```
+
+## Error Handling
+
+### Validation Errors
+
+Returned before processing begins:
+
+```json
+{
+  "error": "Invalid request body: transactions is required"
+}
+```
+
+### Processing Errors (Synchronous)
+
+```json
+{
+  "error": "transaction failed: insufficient balance in bln_src123",
+  "batch_id": "batch_abc123"
+}
+```
+
+### Processing Errors (Asynchronous)
+
+Errors during async processing are:
+1. Logged to system logs
+2. Sent via webhooks (if configured)
+3. Recorded in transaction status
+
+Use [List Transactions](/api/transactions/list) to check individual transaction status.
+
+## Best Practices
+
+1. **Use unique references** - Each transaction needs a unique reference for idempotency
+
+2. **Choose the right mode:**
+   - Synchronous for &lt;100 transactions or when atomic is needed
+   - Asynchronous for large batches
+
+3. **Handle atomic carefully** - Only use atomic mode when all transactions must succeed together
+
+4. **Monitor async batches** - Use batch_id to track progress via webhooks or polling
+
+5. **Batch similar transactions** - Group transactions by currency, type, or operation for better performance
+
+6. **Set appropriate timeouts** - Synchronous requests may take time for large batches
+
+## Use Cases
+
+### Payroll Processing
+
+```json
+{
+  "transactions": [
+    {"amount": 5000, "reference": "salary-emp001", "destination": "emp001_account", ...},
+    {"amount": 4500, "reference": "salary-emp002", "destination": "emp002_account", ...}
+  ],
+  "atomic": true,
+  "run_async": false
+}
+```
+
+### Mass Payouts
+
+```json
+{
+  "transactions": [
+    {"amount": 10, "reference": "payout-001", ...},
+    {"amount": 25, "reference": "payout-002", ...}
+    // ... thousands more
+  ],
+  "run_async": true
+}
+```
+
+### Card Authorization Batch
+
+```json
+{
+  "transactions": [
+    {"amount": 50, "reference": "auth-001", ...},
+    {"amount": 75, "reference": "auth-002", ...}
+  ],
+  "inflight": true,
+  "run_async": false
+}
+```

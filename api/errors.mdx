@@ -1,0 +1,480 @@
+---
+title: Error Reference
+description: Comprehensive guide to Blnk API error responses and troubleshooting
+---
+
+## Error Response Format
+
+All Blnk API errors return a JSON response with an `error` field describing the issue:
+
+```json
+{
+  "error": "Description of what went wrong"
+}
+```
+
+Some endpoints may return additional error details:
+
+```json
+{
+  "errors": "Detailed validation error message"
+}
+```
+
+Or multiple errors:
+
+```json
+{
+  "errors": [
+    "Field 'currency' is required",
+    "Field 'amount' must be greater than 0"
+  ]
+}
+```
+
+## HTTP Status Codes
+
+The Blnk API uses standard HTTP status codes to indicate the success or failure of requests.
+
+### Success Codes
+
+<ResponseField name="200" type="success">
+  **OK** - Request succeeded. The response body contains the requested data.
+</ResponseField>
+
+<ResponseField name="201" type="success">
+  **Created** - Resource created successfully. The response body contains the new resource.
+</ResponseField>
+
+<ResponseField name="204" type="success">
+  **No Content** - Request succeeded with no response body (typically for DELETE operations).
+</ResponseField>
+
+### Client Error Codes
+
+<ResponseField name="400" type="error">
+  **Bad Request** - The request was malformed or contains invalid parameters.
+  
+  Common causes:
+  - Missing required fields
+  - Invalid JSON format
+  - Field validation failures
+  - Invalid query parameters
+</ResponseField>
+
+<ResponseField name="401" type="error">
+  **Unauthorized** - Authentication failed or was not provided.
+  
+  Common causes:
+  - Missing `X-Blnk-Key` header
+  - Invalid or expired API key
+  - Revoked API key
+</ResponseField>
+
+<ResponseField name="403" type="error">
+  **Forbidden** - Valid authentication but insufficient permissions.
+  
+  Common causes:
+  - API key lacks required scope for the resource
+  - Attempting to access another owner's resources
+  - Missing required action permission (read/write/delete)
+</ResponseField>
+
+<ResponseField name="404" type="error">
+  **Not Found** - The requested resource does not exist.
+  
+  Common causes:
+  - Invalid resource ID
+  - Resource has been deleted
+  - Incorrect endpoint path
+</ResponseField>
+
+<ResponseField name="429" type="error">
+  **Too Many Requests** - Rate limit exceeded.
+  
+  Solution: Reduce request frequency or contact support to increase limits.
+</ResponseField>
+
+### Server Error Codes
+
+<ResponseField name="500" type="error">
+  **Internal Server Error** - An unexpected error occurred on the server.
+  
+  Action: Retry the request. If the error persists, contact support.
+</ResponseField>
+
+## Common Error Scenarios
+
+### Authentication Errors
+
+#### Missing Authentication
+
+**Status Code:** 401
+
+```json
+{
+  "error": "Authentication required. Use X-Blnk-Key header"
+}
+```
+
+**Solution:** Add the `X-Blnk-Key` header with your API key or master key.
+
+```bash
+curl -X GET http://localhost:5001/ledgers \
+  -H "X-Blnk-Key: your-api-key"
+```
+
+#### Invalid API Key
+
+**Status Code:** 401
+
+```json
+{
+  "error": "Invalid API key"
+}
+```
+
+**Causes:**
+- API key doesn't exist in the database
+- API key format is incorrect
+- Typo in the key
+
+**Solution:** Verify your API key is correct and hasn't been revoked.
+
+#### Expired API Key
+
+**Status Code:** 401
+
+```json
+{
+  "error": "API key is expired or revoked"
+}
+```
+
+**Solution:** Create a new API key with a future expiration date.
+
+#### Insufficient Permissions
+
+**Status Code:** 403
+
+```json
+{
+  "error": "Insufficient permissions for transactions:write"
+}
+```
+
+**Solution:** Use an API key with the required scope or use the master key.
+
+### Validation Errors
+
+#### Missing Required Field
+
+**Status Code:** 400
+
+```json
+{
+  "error": "Key: 'CreateLedger.name' Error:Field validation for 'name' failed on the 'required' tag"
+}
+```
+
+**Solution:** Include all required fields in your request body.
+
+#### Invalid Field Format
+
+**Status Code:** 400
+
+```json
+{
+  "errors": "invalid timestamp format. Please use ISO 8601 format (e.g., 2024-01-01T15:04:05Z)"
+}
+```
+
+**Solution:** Ensure fields match the expected format (ISO 8601 for timestamps, valid JSON, etc.).
+
+#### Invalid Query Parameter
+
+**Status Code:** 400
+
+```json
+{
+  "error": "Invalid limit value"
+}
+```
+
+**Causes:**
+- Non-numeric value for numeric parameters
+- Negative values where positive required
+- Zero or negative limit/offset values
+
+**Solution:** Use valid parameter values:
+- `limit`: Integer ≥ 1
+- `offset`: Integer ≥ 0
+
+### Resource Errors
+
+#### Resource Not Found
+
+**Status Code:** 404
+
+```json
+{
+  "error": "API key not found"
+}
+```
+
+```json
+{
+  "error": "hook not found"
+}
+```
+
+**Solution:** Verify the resource ID is correct and the resource exists.
+
+#### Missing ID Parameter
+
+**Status Code:** 400
+
+```json
+{
+  "error": "id is required. Pass id in the route /:id"
+}
+```
+
+**Solution:** Include the resource ID in the URL path:
+
+```bash
+# Correct
+GET /ledgers/ldg_1234567890
+
+# Incorrect
+GET /ledgers/
+```
+
+#### Unauthorized Resource Access
+
+**Status Code:** 403
+
+```json
+{
+  "error": "unauthorized"
+}
+```
+
+**Causes:**
+- Attempting to access resources owned by another user
+- Missing `owner` query parameter
+- Owner parameter doesn't match authenticated user
+
+**Solution:** Include the correct `owner` parameter or use appropriate credentials.
+
+### Unknown Resource Type
+
+**Status Code:** 403
+
+```json
+{
+  "error": "Unknown resource type"
+}
+```
+
+**Cause:** The API endpoint path doesn't map to a known resource.
+
+**Solution:** Verify the endpoint URL is correct.
+
+## Error Codes by Endpoint
+
+### Ledger Endpoints
+
+| Endpoint | Error | Status | Description |
+|----------|-------|--------|-------------|
+| POST /ledgers | Validation error | 400 | Missing or invalid `name` field |
+| GET /ledgers/:id | Missing ID | 400 | ID parameter not provided |
+| GET /ledgers | Invalid filters | 400 | Malformed filter parameters |
+| PUT /ledgers/:id | Not found | 400 | Ledger ID doesn't exist |
+
+### Balance Endpoints
+
+| Endpoint | Error | Status | Description |
+|----------|-------|--------|-------------|
+| POST /balances | Missing currency | 400 | `currency` field required |
+| GET /balances/:id | Invalid ID | 400 | Balance ID not provided |
+| GET /balances/at | Invalid timestamp | 400 | Timestamp format incorrect |
+| PUT /balances/:id/identity | Missing identity_id | 400 | `identity_id` field required |
+
+### Transaction Endpoints
+
+| Endpoint | Error | Status | Description |
+|----------|-------|--------|-------------|
+| POST /transactions | Validation error | 400 | Missing required transaction fields |
+| POST /transactions | Insufficient funds | 500 | Source balance too low |
+| GET /transactions/:id | Not found | 400 | Transaction doesn't exist |
+| POST /refund-transaction/:id | Already refunded | 400 | Transaction already refunded |
+
+### API Key Endpoints
+
+| Endpoint | Error | Status | Description |
+|----------|-------|--------|-------------|
+| POST /api-keys | Validation error | 400 | Missing name, owner, scopes, or expires_at |
+| GET /api-keys | Unauthorized | 401 | Missing `owner` query parameter |
+| DELETE /api-keys/:id | Not found | 404 | API key doesn't exist |
+| DELETE /api-keys/:id | Forbidden | 403 | Owner doesn't match |
+
+### Search Endpoints
+
+| Endpoint | Error | Status | Description |
+|----------|-------|--------|-------------|
+| POST /search/:collection | Missing collection | 400 | Collection parameter required |
+| POST /search/:collection | Invalid query | 400 | Malformed search query |
+| GET /search/reindex | Not found | 404 | No reindex operation in progress |
+
+### Reconciliation Endpoints
+
+| Endpoint | Error | Status | Description |
+|----------|-------|--------|-------------|
+| POST /reconciliation/upload | Upload failed | 500 | Failed to process file upload |
+| POST /reconciliation/start | Start failed | 500 | Failed to initiate reconciliation |
+| GET /reconciliation/:id | Not found | 404 | Reconciliation record doesn't exist |
+
+## Troubleshooting Guide
+
+### "Authentication required" Error
+
+1. Check if secure mode is enabled (`BLNK_SERVER_SECURE=true`)
+2. Ensure `X-Blnk-Key` header is included
+3. Verify the header name is correct (case-sensitive)
+
+```bash
+# Correct
+curl -H "X-Blnk-Key: your-key" ...
+
+# Incorrect
+curl -H "x-blnk-key: your-key" ...
+curl -H "Authorization: Bearer your-key" ...
+```
+
+### "Invalid limit value" Error
+
+1. Ensure `limit` is a positive integer
+2. Check for typos in query parameters
+3. Use default values when uncertain
+
+```bash
+# Correct
+GET /ledgers?limit=10&offset=0
+
+# Incorrect
+GET /ledgers?limit=-1
+GET /ledgers?limit=abc
+```
+
+### "Insufficient permissions" Error
+
+1. Check your API key's scopes:
+   ```bash
+   GET /api-keys?owner=your-owner
+   ```
+2. Verify the required scope for the operation:
+   - GET requests need `resource:read`
+   - POST/PUT requests need `resource:write`
+   - DELETE requests need `resource:delete`
+3. Use master key for full access during testing
+
+### "Unknown resource type" Error
+
+1. Verify the endpoint URL matches documented paths
+2. Check for typos in resource names
+3. Ensure resource is supported in your Blnk version
+
+```bash
+# Correct
+POST /ledgers
+GET /balance-monitors
+
+# Incorrect (typo)
+POST /ledger
+GET /balance-monitor
+```
+
+### "Entity not found" Error
+
+1. Confirm the resource ID exists:
+   ```bash
+   GET /ledgers/:id
+   ```
+2. Check for ID typos or incorrect prefixes
+3. Verify resource hasn't been deleted
+
+### Rate Limit Exceeded
+
+1. Implement exponential backoff retry logic
+2. Reduce request frequency
+3. Check rate limit configuration:
+   ```bash
+   BLNK_RATE_LIMIT_RPS=5000000
+   BLNK_RATE_LIMIT_BURST=10000000
+   ```
+4. Contact support to increase limits if needed
+
+## Debugging Tips
+
+### Enable Detailed Logging
+
+Check server logs for detailed error information:
+
+```bash
+# View Blnk server logs
+docker logs blnk-server
+```
+
+### Validate JSON Payloads
+
+Use a JSON validator before sending requests:
+
+```bash
+# Validate JSON syntax
+echo '{"name": "Test"}' | jq .
+```
+
+### Test with cURL
+
+Use verbose mode to see full request/response:
+
+```bash
+curl -v -X POST http://localhost:5001/ledgers \
+  -H "X-Blnk-Key: your-key" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Test Ledger"}'
+```
+
+### Check API Key Status
+
+Verify your API key is valid and not expired:
+
+```bash
+curl -X GET "http://localhost:5001/api-keys?owner=your-owner" \
+  -H "X-Blnk-Key: your-master-key"
+```
+
+## Best Practices
+
+<Tip>
+1. **Implement proper error handling**: Catch and handle all error status codes in your application
+2. **Log errors**: Record error responses for debugging and monitoring
+3. **Use retry logic**: Implement exponential backoff for transient errors (500, 429)
+4. **Validate before sending**: Check request payloads locally before making API calls
+5. **Monitor API health**: Track error rates to identify issues early
+6. **Keep credentials secure**: Never log or expose API keys in error messages
+</Tip>
+
+## Getting Help
+
+If you encounter errors not covered in this guide:
+
+1. Check the [GitHub Issues](https://github.com/blnkfinance/blnk/issues) for similar problems
+2. Review server logs for detailed error traces
+3. Consult the specific endpoint documentation for requirements
+4. Open a new issue with:
+   - Error message
+   - Request details (endpoint, method, payload)
+   - Expected vs actual behavior
+   - Blnk version

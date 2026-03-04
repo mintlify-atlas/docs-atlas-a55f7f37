@@ -1,0 +1,294 @@
+---
+title: Wallet Management
+description: Implement deposits, withdrawals, transfers, and balance checks
+---
+
+Wallet management is fundamental to financial applications. This guide shows you how to implement core wallet operations using Blnk's ledger system.
+
+## Understanding wallet structure
+
+In Blnk, wallets are represented as balances. Each balance tracks:
+- **Balance**: Current available funds
+- **Credit balance**: Total incoming funds
+- **Debit balance**: Total outgoing funds
+- **Inflight balance**: Funds held in pending transactions
+
+## Creating a wallet
+
+Create a balance to represent a user's wallet:
+
+<Steps>
+  <Step title="Create balance request">
+    ```json
+    POST /balances
+    {
+      "ledger_id": "ldg_123456",
+      "currency": "USD",
+      "identity_id": "user_abc123",
+      "meta_data": {
+        "wallet_type": "main",
+        "user_email": "user@example.com"
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Response">
+    ```json
+    {
+      "balance_id": "bln_abc123def456",
+      "ledger_id": "ldg_123456",
+      "identity_id": "user_abc123",
+      "balance": 0,
+      "credit_balance": 0,
+      "debit_balance": 0,
+      "inflight_balance": 0,
+      "currency": "USD",
+      "created_at": "2024-01-15T10:30:00Z"
+    }
+    ```
+  </Step>
+</Steps>
+
+## Making a deposit
+
+Deposit funds from an external source into a user's wallet:
+
+<Steps>
+  <Step title="Record deposit transaction">
+    ```json
+    POST /transactions
+    {
+      "amount": 100.00,
+      "precision": 100,
+      "reference": "dep_stripe_ch_abc123",
+      "currency": "USD",
+      "source": "@world",
+      "destination": "bln_abc123def456",
+      "description": "Stripe deposit",
+      "meta_data": {
+        "payment_method": "stripe",
+        "charge_id": "ch_abc123"
+      }
+    }
+    ```
+
+    <Note>
+      The `@world` indicator represents an external source. Blnk automatically creates this special balance if it doesn't exist.
+    </Note>
+  </Step>
+
+  <Step title="Response">
+    ```json
+    {
+      "transaction_id": "txn_789xyz",
+      "amount": 100.00,
+      "precise_amount": "10000",
+      "reference": "dep_stripe_ch_abc123",
+      "currency": "USD",
+      "source": "bln_world_usd",
+      "destination": "bln_abc123def456",
+      "status": "APPLIED",
+      "created_at": "2024-01-15T10:35:00Z"
+    }
+    ```
+  </Step>
+</Steps>
+
+## Processing a withdrawal
+
+Withdraw funds from a user's wallet to an external account:
+
+<Steps>
+  <Step title="Record withdrawal transaction">
+    ```json
+    POST /transactions
+    {
+      "amount": 50.00,
+      "precision": 100,
+      "reference": "wth_bank_transfer_xyz789",
+      "currency": "USD",
+      "source": "bln_abc123def456",
+      "destination": "@world",
+      "description": "Bank withdrawal",
+      "meta_data": {
+        "withdrawal_method": "bank_transfer",
+        "bank_account": "****1234"
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Check for sufficient funds">
+    If the balance is insufficient, Blnk will reject the transaction:
+
+    ```json
+    {
+      "error": "insufficient balance"
+    }
+    ```
+
+    <Warning>
+      Always check the balance before attempting withdrawals in your application logic.
+    </Warning>
+  </Step>
+</Steps>
+
+## Transferring between wallets
+
+Transfer funds between two user wallets:
+
+```json
+POST /transactions
+{
+  "amount": 25.00,
+  "precision": 100,
+  "reference": "transfer_user123_to_user456",
+  "currency": "USD",
+  "source": "bln_abc123def456",
+  "destination": "bln_xyz789ghi012",
+  "description": "P2P transfer",
+  "meta_data": {
+    "transfer_type": "p2p",
+    "sender_id": "user_123",
+    "recipient_id": "user_456"
+  }
+}
+```
+
+## Checking balance
+
+Retrieve the current balance of a wallet:
+
+<Steps>
+  <Step title="Get balance by ID">
+    ```bash
+    GET /balances/bln_abc123def456
+    ```
+  </Step>
+
+  <Step title="Response with all balance fields">
+    ```json
+    {
+      "balance_id": "bln_abc123def456",
+      "balance": "7500",
+      "credit_balance": "10000",
+      "debit_balance": "2500",
+      "inflight_balance": "0",
+      "currency": "USD",
+      "ledger_id": "ldg_123456"
+    }
+    ```
+
+    The `precise_amount` values are in minor units (cents). Divide by precision (100) to get the decimal amount:
+    - Balance: 7500 / 100 = $75.00
+    - Credit: 10000 / 100 = $100.00
+    - Debit: 2500 / 100 = $25.00
+  </Step>
+</Steps>
+
+## Using balance indicators
+
+Balance indicators provide a convenient way to reference balances without knowing their IDs:
+
+```json
+POST /transactions
+{
+  "amount": 100.00,
+  "precision": 100,
+  "reference": "dep_user_email_deposit",
+  "currency": "USD",
+  "source": "@world",
+  "destination": "@user@example.com",
+  "description": "Deposit to email-based wallet"
+}
+```
+
+Blnk will automatically:
+1. Look for a balance with indicator `@user@example.com` and currency `USD`
+2. Create it if it doesn't exist
+3. Use it in the transaction
+
+## Best practices
+
+<CardGroup cols={2}>
+  <Card title="Use unique references" icon="fingerprint">
+    Always use unique transaction references to prevent duplicate transactions.
+  </Card>
+
+  <Card title="Include metadata" icon="tags">
+    Store additional context in `meta_data` for audit trails and reconciliation.
+  </Card>
+
+  <Card title="Precision matters" icon="calculator">
+    Always set precision to 100 for standard currencies to handle cents accurately.
+  </Card>
+
+  <Card title="Check balances" icon="shield-check">
+    Verify sufficient funds before processing withdrawals or transfers.
+  </Card>
+</CardGroup>
+
+## Common patterns
+
+### Multi-currency wallets
+
+Create separate balances for each currency:
+
+```json
+// USD wallet
+POST /balances
+{
+  "ledger_id": "ldg_123456",
+  "currency": "USD",
+  "identity_id": "user_abc123"
+}
+
+// EUR wallet
+POST /balances
+{
+  "ledger_id": "ldg_123456",
+  "currency": "EUR",
+  "identity_id": "user_abc123"
+}
+```
+
+### Fee handling
+
+Use distributions to split transactions and collect fees:
+
+```json
+POST /transactions
+{
+  "amount": 100.00,
+  "precision": 100,
+  "reference": "txn_with_fee_001",
+  "currency": "USD",
+  "source": "bln_sender",
+  "destinations": [
+    {
+      "identifier": "bln_recipient",
+      "distribution": "95%",
+      "narration": "Transfer amount"
+    },
+    {
+      "identifier": "bln_fee_wallet",
+      "distribution": "5%",
+      "narration": "Platform fee"
+    }
+  ],
+  "description": "Transfer with 5% fee"
+}
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Inflight Transactions" href="/guides/inflight-transactions" icon="clock">
+    Learn how to hold funds for pending operations
+  </Card>
+
+  <Card title="Balance Monitoring" href="/guides/balance-monitoring" icon="bell">
+    Set up alerts for balance changes
+  </Card>
+</CardGroup>

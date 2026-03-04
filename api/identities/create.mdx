@@ -1,0 +1,237 @@
+---
+title: Create Identity
+description: Create a new identity record in the Blnk system
+api: POST /identities
+---
+
+Creates a new identity record to store customer or organizational information. Identities can represent individuals, organizations, or any entity that transacts within your ledger system.
+
+## Request Body
+
+<ParamField body="identity_type" type="string">
+  Type of identity (e.g., "individual", "organization")
+</ParamField>
+
+<ParamField body="first_name" type="string">
+  First name of the individual
+</ParamField>
+
+<ParamField body="last_name" type="string">
+  Last name of the individual
+</ParamField>
+
+<ParamField body="other_names" type="string">
+  Middle names or other names
+</ParamField>
+
+<ParamField body="gender" type="string">
+  Gender of the individual
+</ParamField>
+
+<ParamField body="dob" type="string">
+  Date of birth in ISO 8601 format (e.g., "2000-01-15T00:00:00Z")
+</ParamField>
+
+<ParamField body="email_address" type="string">
+  Email address (can be tokenized for PII protection)
+</ParamField>
+
+<ParamField body="phone_number" type="string">
+  Phone number (can be tokenized for PII protection)
+</ParamField>
+
+<ParamField body="nationality" type="string">
+  Nationality or citizenship
+</ParamField>
+
+<ParamField body="organization_name" type="string">
+  Name of the organization (for organizational identities)
+</ParamField>
+
+<ParamField body="category" type="string">
+  Category classification (e.g., "individual", "corporate", "merchant")
+</ParamField>
+
+<ParamField body="street" type="string">
+  Street address (can be tokenized for PII protection)
+</ParamField>
+
+<ParamField body="country" type="string">
+  Country of residence
+</ParamField>
+
+<ParamField body="state" type="string">
+  State or province
+</ParamField>
+
+<ParamField body="post_code" type="string">
+  Postal or ZIP code (can be tokenized for PII protection)
+</ParamField>
+
+<ParamField body="city" type="string">
+  City of residence
+</ParamField>
+
+<ParamField body="meta_data" type="object">
+  Additional metadata as key-value pairs
+</ParamField>
+
+## Response
+
+<ResponseField name="identity_id" type="string">
+  Unique identifier for the created identity
+</ResponseField>
+
+<ResponseField name="identity_type" type="string">
+  Type of identity
+</ResponseField>
+
+<ResponseField name="first_name" type="string">
+  First name
+</ResponseField>
+
+<ResponseField name="last_name" type="string">
+  Last name
+</ResponseField>
+
+<ResponseField name="other_names" type="string">
+  Other names
+</ResponseField>
+
+<ResponseField name="gender" type="string">
+  Gender
+</ResponseField>
+
+<ResponseField name="email_address" type="string">
+  Email address
+</ResponseField>
+
+<ResponseField name="phone_number" type="string">
+  Phone number
+</ResponseField>
+
+<ResponseField name="nationality" type="string">
+  Nationality
+</ResponseField>
+
+<ResponseField name="organization_name" type="string">
+  Organization name
+</ResponseField>
+
+<ResponseField name="category" type="string">
+  Category
+</ResponseField>
+
+<ResponseField name="street" type="string">
+  Street address
+</ResponseField>
+
+<ResponseField name="country" type="string">
+  Country
+</ResponseField>
+
+<ResponseField name="state" type="string">
+  State
+</ResponseField>
+
+<ResponseField name="post_code" type="string">
+  Postal code
+</ResponseField>
+
+<ResponseField name="city" type="string">
+  City
+</ResponseField>
+
+<ResponseField name="dob" type="string">
+  Date of birth in ISO 8601 format
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  Timestamp when the identity was created
+</ResponseField>
+
+<ResponseField name="meta_data" type="object">
+  Additional metadata
+</ResponseField>
+
+<RequestExample>
+```json cURL
+curl -X POST https://YOUR_BLNK_INSTANCE_URL/identities \
+  -H "Content-Type: application/json" \
+  -H "X-Blnk-Key: YOUR_API_KEY" \
+  -d '{
+    "identity_type": "individual",
+    "first_name": "John",
+    "last_name": "Doe",
+    "email_address": "john.doe@example.com",
+    "phone_number": "+1234567890",
+    "nationality": "US",
+    "category": "individual",
+    "street": "123 Main St",
+    "country": "United States",
+    "state": "California",
+    "post_code": "90210",
+    "city": "Beverly Hills",
+    "dob": "1990-01-15T00:00:00Z",
+    "meta_data": {
+      "customer_tier": "premium"
+    }
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201 - Created
+{
+  "identity_id": "idt_1234567890",
+  "identity_type": "individual",
+  "first_name": "John",
+  "last_name": "Doe",
+  "other_names": "",
+  "gender": "",
+  "email_address": "john.doe@example.com",
+  "phone_number": "+1234567890",
+  "nationality": "US",
+  "organization_name": "",
+  "category": "individual",
+  "street": "123 Main St",
+  "country": "United States",
+  "state": "California",
+  "post_code": "90210",
+  "city": "Beverly Hills",
+  "dob": "1990-01-15T00:00:00Z",
+  "created_at": "2024-01-15T10:30:00Z",
+  "meta_data": {
+    "customer_tier": "premium"
+  }
+}
+```
+
+```json 400 - Bad Request
+{
+  "error": "validation error message"
+}
+```
+</ResponseExample>
+
+## Webhook Event
+
+After successful creation, the `identity.created` webhook event is triggered with the identity object as the payload.
+
+## PII Protection
+
+Certain fields can be tokenized after creation to protect personally identifiable information (PII):
+
+- `first_name`
+- `last_name`
+- `other_names`
+- `email_address`
+- `phone_number`
+- `street`
+- `post_code`
+
+Use the [tokenization endpoints](/api/identities/tokenize) to protect sensitive data.
+
+<Info>
+  **See Also:** [Tokenize Field](/api/identities/tokenize-field), [Get Identity](/api/identities/get)
+</Info>

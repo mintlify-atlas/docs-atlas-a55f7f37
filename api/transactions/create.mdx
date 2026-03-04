@@ -1,0 +1,468 @@
+---
+title: Create Transaction
+api: POST /transactions
+---
+
+Create and record a new transaction to move funds between balances. This endpoint supports simple transfers, multi-destination distributions, inflight transactions, and scheduled transactions.
+
+## Request Body
+
+<ParamField body="amount" type="number">
+  Transaction amount in major currency units (e.g., 100.50 for $100.50). Either `amount` or `precise_amount` must be provided, but not both.
+  
+  **Note:** For amounts with more than 15 significant digits, use `precise_amount` to avoid rounding errors.
+</ParamField>
+
+<ParamField body="precise_amount" type="string">
+  Transaction amount in minor units as a string representing a big integer (e.g., "10050" for $100.50 with precision 100).
+  
+  Use this field for:
+  - High precision amounts (>15 significant digits)
+  - Avoiding floating-point rounding errors
+  - Cryptocurrency transactions with large precision values
+</ParamField>
+
+<ParamField body="reference" type="string" required>
+  Unique reference identifier for this transaction. Used for idempotency - duplicate references will be rejected.
+</ParamField>
+
+<ParamField body="currency" type="string" required>
+  Three-letter ISO currency code (e.g., "USD", "EUR", "BTC").
+</ParamField>
+
+<ParamField body="description" type="string" required>
+  Human-readable description of the transaction.
+</ParamField>
+
+<ParamField body="source" type="string">
+  Source balance ID from which funds will be debited. Either `source` or `sources` must be provided, but not both.
+  
+  **Special Indicators:**
+  - Prefix with `@` to use balance indicators (e.g., `@world` for external funds)
+  - `@world` balances are automatically created if they don't exist
+</ParamField>
+
+<ParamField body="destination" type="string">
+  Destination balance ID to which funds will be credited. Either `destination` or `destinations` must be provided, but not both.
+</ParamField>
+
+<ParamField body="sources" type="array">
+  Array of source distributions for splitting debits across multiple balances. See [Distribution Structure](#distribution-structure).
+</ParamField>
+
+<ParamField body="destinations" type="array">
+  Array of destination distributions for splitting credits across multiple balances. See [Distribution Structure](#distribution-structure).
+</ParamField>
+
+<ParamField body="precision" type="integer">
+  Precision multiplier for amount calculations (e.g., 100 for 2 decimal places, 1000 for 3 decimal places). Must be an integer value.
+  
+  If not provided, uses the balance's currency multiplier.
+</ParamField>
+
+<ParamField body="rate" type="number" default="1.0">
+  Exchange rate for currency conversion transactions.
+</ParamField>
+
+<ParamField body="allow_overdraft" type="boolean" default="false">
+  Whether to allow the source balance to go negative.
+</ParamField>
+
+<ParamField body="overdraft_limit" type="number">
+  Maximum allowed negative balance when `allow_overdraft` is true.
+</ParamField>
+
+<ParamField body="inflight" type="boolean" default="false">
+  Create as an inflight (pending) transaction. Inflight transactions reserve funds but don't finalize the transfer until committed.
+  
+  **Use cases:**
+  - Card authorizations
+  - Pending payments
+  - Multi-stage transactions
+</ParamField>
+
+<ParamField body="inflight_expiry_date" type="string">
+  ISO 8601 timestamp when the inflight transaction should expire (e.g., "2024-04-22T15:28:03+00:00").
+</ParamField>
+
+<ParamField body="scheduled_for" type="string">
+  ISO 8601 timestamp for when the transaction should be processed (e.g., "2024-04-22T15:28:03+00:00").
+  
+  Scheduled transactions remain in `SCHEDULED` status until processed.
+</ParamField>
+
+<ParamField body="skip_queue" type="boolean" default="false">
+  Process transaction synchronously without queuing. Use for high-priority transactions that need immediate processing.
+</ParamField>
+
+<ParamField body="atomic" type="boolean" default="false">
+  Ensure all related transactions (e.g., distributions) succeed or fail together.
+</ParamField>
+
+<ParamField body="effective_date" type="string">
+  ISO 8601 timestamp for the transaction's effective date for accounting purposes.
+</ParamField>
+
+<ParamField body="meta_data" type="object">
+  Custom key-value pairs for storing additional transaction information.
+</ParamField>
+
+## Distribution Structure
+
+For multi-destination transactions, use the `sources` or `destinations` array with Distribution objects:
+
+```json
+{
+  "identifier": "bal_abc123",
+  "distribution": "50%",  // or "100" for fixed amount, or "left" for remainder
+  "precise_distribution": "1000"  // Optional: fixed amount in minor units
+}
+```
+
+<ParamField body="distribution.identifier" type="string" required>
+  Balance ID to debit/credit in this distribution.
+</ParamField>
+
+<ParamField body="distribution.distribution" type="string" required>
+  Distribution method:
+  - **Percentage:** `"50%"` - percentage of total amount
+  - **Fixed amount:** `"100"` - fixed amount in major units
+  - **Remainder:** `"left"` - receives remaining amount after other distributions
+</ParamField>
+
+<ParamField body="distribution.precise_distribution" type="string">
+  Fixed distribution amount in minor units. Takes precedence over `distribution` for fixed amounts.
+</ParamField>
+
+## Response
+
+<ResponseField name="transaction_id" type="string">
+  Unique identifier for the created transaction.
+</ResponseField>
+
+<ResponseField name="parent_transaction" type="string">
+  ID of parent transaction if this is part of a distribution.
+</ResponseField>
+
+<ResponseField name="source" type="string">
+  Source balance ID.
+</ResponseField>
+
+<ResponseField name="destination" type="string">
+  Destination balance ID.
+</ResponseField>
+
+<ResponseField name="reference" type="string">
+  Transaction reference.
+</ResponseField>
+
+<ResponseField name="amount" type="number">
+  Transaction amount in major units.
+</ResponseField>
+
+<ResponseField name="precise_amount" type="string">
+  Transaction amount in minor units (big integer).
+</ResponseField>
+
+<ResponseField name="amount_string" type="string">
+  String representation of the amount for display purposes.
+</ResponseField>
+
+<ResponseField name="precision" type="number">
+  Precision multiplier used for this transaction.
+</ResponseField>
+
+<ResponseField name="rate" type="number">
+  Exchange rate applied.
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  Currency code.
+</ResponseField>
+
+<ResponseField name="description" type="string">
+  Transaction description.
+</ResponseField>
+
+<ResponseField name="status" type="string">
+  Transaction status:
+  - `QUEUED` - Pending processing
+  - `APPLIED` - Successfully processed
+  - `SCHEDULED` - Scheduled for future processing
+  - `INFLIGHT` - Pending commitment
+  - `REJECTED` - Failed validation or processing
+</ResponseField>
+
+<ResponseField name="hash" type="string">
+  Cryptographic hash of the transaction for integrity verification.
+</ResponseField>
+
+<ResponseField name="allow_overdraft" type="boolean">
+  Whether overdraft was allowed.
+</ResponseField>
+
+<ResponseField name="overdraft_limit" type="number">
+  Overdraft limit applied.
+</ResponseField>
+
+<ResponseField name="inflight" type="boolean">
+  Whether this is an inflight transaction.
+</ResponseField>
+
+<ResponseField name="inflight_expiry_date" type="string">
+  ISO 8601 timestamp when inflight transaction expires.
+</ResponseField>
+
+<ResponseField name="sources" type="array">
+  Source distributions with assigned transaction IDs.
+</ResponseField>
+
+<ResponseField name="destinations" type="array">
+  Destination distributions with assigned transaction IDs.
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  ISO 8601 timestamp when transaction was created.
+</ResponseField>
+
+<ResponseField name="scheduled_for" type="string">
+  ISO 8601 timestamp for scheduled processing.
+</ResponseField>
+
+<ResponseField name="effective_date" type="string">
+  ISO 8601 timestamp of effective date.
+</ResponseField>
+
+<ResponseField name="meta_data" type="object">
+  Custom metadata.
+</ResponseField>
+
+<ResponseExample>
+```json Simple Transaction
+{
+  "transaction_id": "txn_a1b2c3d4e5f6",
+  "source": "bln_src123",
+  "destination": "bln_dst456",
+  "reference": "order-12345",
+  "amount": 100.50,
+  "precise_amount": "10050",
+  "precision": 100,
+  "currency": "USD",
+  "description": "Payment for order #12345",
+  "status": "APPLIED",
+  "hash": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "allow_overdraft": false,
+  "inflight": false,
+  "created_at": "2024-01-15T10:30:00Z",
+  "meta_data": {
+    "customer_id": "cust_123"
+  }
+}
+```
+
+```json Inflight Transaction
+{
+  "transaction_id": "txn_b7c8d9e0f1g2",
+  "source": "bln_card123",
+  "destination": "bln_merchant456",
+  "reference": "auth-67890",
+  "amount": 50.00,
+  "precise_amount": "5000",
+  "precision": 100,
+  "currency": "USD",
+  "description": "Card authorization",
+  "status": "INFLIGHT",
+  "hash": "a3b2c1d0e9f8a7b6c5d4e3f2a1b0c9d8",
+  "inflight": true,
+  "inflight_expiry_date": "2024-01-20T10:30:00Z",
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json Multi-Destination Transaction
+{
+  "transaction_id": "txn_parent123",
+  "source": "bln_revenue",
+  "reference": "split-payment-001",
+  "amount": 1000.00,
+  "precise_amount": "100000",
+  "precision": 100,
+  "currency": "USD",
+  "description": "Revenue distribution",
+  "status": "APPLIED",
+  "destinations": [
+    {
+      "identifier": "bln_fees",
+      "distribution": "10%",
+      "transaction_id": "txn_child1"
+    },
+    {
+      "identifier": "bln_partner",
+      "distribution": "30%",
+      "transaction_id": "txn_child2"
+    },
+    {
+      "identifier": "bln_company",
+      "distribution": "left",
+      "transaction_id": "txn_child3"
+    }
+  ],
+  "created_at": "2024-01-15T10:30:00Z"
+}
+```
+</ResponseExample>
+
+<RequestExample>
+```bash cURL
+curl -X POST https://api.blnkfinance.com/transactions \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "amount": 100.50,
+    "reference": "order-12345",
+    "currency": "USD",
+    "description": "Payment for order #12345",
+    "source": "bln_src123",
+    "destination": "bln_dst456",
+    "precision": 100
+  }'
+```
+
+```json Request Body - Simple
+{
+  "amount": 100.50,
+  "reference": "order-12345",
+  "currency": "USD",
+  "description": "Payment for order #12345",
+  "source": "bln_src123",
+  "destination": "bln_dst456"
+}
+```
+
+```json Request Body - High Precision
+{
+  "precise_amount": "1000000000000000000",
+  "reference": "btc-transfer-001",
+  "currency": "BTC",
+  "description": "Bitcoin transfer",
+  "source": "bln_wallet1",
+  "destination": "bln_wallet2",
+  "precision": 100000000
+}
+```
+
+```json Request Body - Inflight
+{
+  "amount": 50.00,
+  "reference": "auth-67890",
+  "currency": "USD",
+  "description": "Card authorization",
+  "source": "bln_card123",
+  "destination": "bln_merchant456",
+  "inflight": true,
+  "inflight_expiry_date": "2024-01-20T15:30:00+00:00"
+}
+```
+
+```json Request Body - Multi-Destination
+{
+  "amount": 1000.00,
+  "reference": "split-payment-001",
+  "currency": "USD",
+  "description": "Revenue distribution",
+  "source": "bln_revenue",
+  "destinations": [
+    {
+      "identifier": "bln_fees",
+      "distribution": "10%"
+    },
+    {
+      "identifier": "bln_partner",
+      "distribution": "30%"
+    },
+    {
+      "identifier": "bln_company",
+      "distribution": "left"
+    }
+  ]
+}
+```
+
+```json Request Body - Scheduled
+{
+  "amount": 250.00,
+  "reference": "scheduled-payment-001",
+  "currency": "USD",
+  "description": "Scheduled monthly payment",
+  "source": "bln_checking",
+  "destination": "bln_savings",
+  "scheduled_for": "2024-02-01T09:00:00+00:00"
+}
+```
+</RequestExample>
+
+## Precision Handling
+
+Blnk uses `big.Int` internally for all amount calculations to ensure precise arithmetic without floating-point errors.
+
+### Amount vs PreciseAmount
+
+- **amount:** Floating-point number in major units (e.g., `100.50`)
+  - Converted internally: `precise_amount = amount × precision`
+  - Limited to ~15 significant digits due to float64 precision
+  - Suitable for most fiat currency transactions
+
+- **precise_amount:** String representing exact minor units (e.g., `"10050"`)
+  - No conversion needed - used directly as big.Int
+  - Supports unlimited precision
+  - Required for cryptocurrency and high-precision scenarios
+
+### Example
+
+For $100.50 with precision 100:
+- Using `amount`: `{"amount": 100.50, "precision": 100}` → `precise_amount = "10050"`
+- Using `precise_amount`: `{"precise_amount": "10050", "precision": 100}` → Direct use
+
+## Transaction Lifecycle
+
+### Regular Transactions
+1. **QUEUED** → Transaction created and queued for processing
+2. **APPLIED** → Transaction successfully processed and balances updated
+
+### Scheduled Transactions
+1. **SCHEDULED** → Transaction created with future `scheduled_for` date
+2. **QUEUED** → Transaction becomes due and queued for processing
+3. **APPLIED** → Transaction processed
+
+### Inflight Transactions
+1. **INFLIGHT** → Transaction created with funds reserved
+2. **APPLIED** → Transaction committed (see [Update Inflight](/api/transactions/update-inflight))
+3. **VOID** → Transaction voided and funds released
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong.
+</ResponseField>
+
+<ResponseField name="errors" type="string">
+  Validation errors from request body.
+</ResponseField>
+
+### Common Errors
+
+- **400 Bad Request** - Invalid request body or validation failure
+  - Duplicate reference
+  - Missing required fields
+  - Invalid precision (must be integer)
+  - Both `amount` and `precise_amount` provided
+  - Neither `amount` nor `precise_amount` provided
+  - Amount has >15 significant digits without using `precise_amount`
+  - Both `source` and `sources` provided
+  - Neither `source` nor `sources` provided
+  
+- **400 Bad Request** - Business logic errors
+  - Insufficient balance
+  - Source/destination balance not found
+  - Invalid distribution (total >100% or >amount)
+  - Overdraft not allowed

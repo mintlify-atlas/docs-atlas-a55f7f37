@@ -1,0 +1,210 @@
+---
+title: List Identities
+description: Retrieve all identities with optional filtering
+api: GET /identities
+---
+
+Retrieves a list of all identities in the system. Supports pagination and advanced filtering using query parameters.
+
+## Query Parameters
+
+<ParamField query="limit" type="integer" default="20">
+  Maximum number of identities to return (1-100)
+</ParamField>
+
+<ParamField query="offset" type="integer" default="0">
+  Number of identities to skip for pagination
+</ParamField>
+
+### Advanced Filtering
+
+You can filter identities using query parameters in the format `field_operator=value`:
+
+<ParamField query="first_name_eq" type="string">
+  Filter by exact first name match
+</ParamField>
+
+<ParamField query="category_in" type="string">
+  Filter by category (comma-separated values for multiple options)
+  
+  Example: `category_in=individual,corporate`
+</ParamField>
+
+<ParamField query="created_at_gte" type="string">
+  Filter by creation date (greater than or equal to)
+  
+  Example: `created_at_gte=2024-01-01`
+</ParamField>
+
+<ParamField query="created_at_lte" type="string">
+  Filter by creation date (less than or equal to)
+  
+  Example: `created_at_lte=2024-12-31`
+</ParamField>
+
+### Supported Operators
+
+- `eq` - Equals
+- `ne` - Not equals
+- `gt` - Greater than
+- `gte` - Greater than or equal to
+- `lt` - Less than
+- `lte` - Less than or equal to
+- `in` - In list (comma-separated)
+- `contains` - Contains substring
+
+### Filterable Fields
+
+- `identity_id`
+- `identity_type`
+- `first_name`
+- `last_name`
+- `email_address`
+- `phone_number`
+- `category`
+- `country`
+- `state`
+- `city`
+- `created_at`
+
+## Response
+
+Returns an array of identity objects.
+
+<ResponseField name="identities" type="array">
+  Array of identity objects
+  
+  <Expandable title="Identity object properties">
+    <ResponseField name="identity_id" type="string">
+      Unique identifier
+    </ResponseField>
+    
+    <ResponseField name="identity_type" type="string">
+      Type of identity
+    </ResponseField>
+    
+    <ResponseField name="first_name" type="string">
+      First name
+    </ResponseField>
+    
+    <ResponseField name="last_name" type="string">
+      Last name
+    </ResponseField>
+    
+    <ResponseField name="email_address" type="string">
+      Email address
+    </ResponseField>
+    
+    <ResponseField name="category" type="string">
+      Category classification
+    </ResponseField>
+    
+    <ResponseField name="created_at" type="string">
+      Creation timestamp
+    </ResponseField>
+    
+    <ResponseField name="meta_data" type="object">
+      Additional metadata
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash Basic List
+curl -X GET "https://YOUR_BLNK_INSTANCE_URL/identities?limit=20&offset=0" \
+  -H "X-Blnk-Key: YOUR_API_KEY"
+```
+
+```bash With Filters
+curl -X GET "https://YOUR_BLNK_INSTANCE_URL/identities?category_in=individual,corporate&country_eq=United%20States&limit=50" \
+  -H "X-Blnk-Key: YOUR_API_KEY"
+```
+
+```bash Date Range Filter
+curl -X GET "https://YOUR_BLNK_INSTANCE_URL/identities?created_at_gte=2024-01-01&created_at_lte=2024-12-31" \
+  -H "X-Blnk-Key: YOUR_API_KEY"
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - OK
+[
+  {
+    "identity_id": "idt_1234567890",
+    "identity_type": "individual",
+    "first_name": "John",
+    "last_name": "Doe",
+    "other_names": "",
+    "gender": "male",
+    "email_address": "john.doe@example.com",
+    "phone_number": "+1234567890",
+    "nationality": "US",
+    "organization_name": "",
+    "category": "individual",
+    "street": "123 Main St",
+    "country": "United States",
+    "state": "California",
+    "post_code": "90210",
+    "city": "Beverly Hills",
+    "dob": "1990-01-15T00:00:00Z",
+    "created_at": "2024-01-15T10:30:00Z",
+    "meta_data": {
+      "customer_tier": "premium"
+    }
+  },
+  {
+    "identity_id": "idt_0987654321",
+    "identity_type": "organization",
+    "first_name": "",
+    "last_name": "",
+    "other_names": "",
+    "gender": "",
+    "email_address": "contact@acmecorp.com",
+    "phone_number": "+1987654321",
+    "nationality": "",
+    "organization_name": "Acme Corporation",
+    "category": "corporate",
+    "street": "456 Business Ave",
+    "country": "United States",
+    "state": "New York",
+    "post_code": "10001",
+    "city": "New York",
+    "dob": "0001-01-01T00:00:00Z",
+    "created_at": "2024-01-20T14:22:00Z",
+    "meta_data": {
+      "business_type": "technology"
+    }
+  }
+]
+```
+
+```json 400 - Bad Request
+{
+  "errors": [
+    "Invalid filter: invalid_field_eq"
+  ]
+}
+```
+</ResponseExample>
+
+## Pagination
+
+Use `limit` and `offset` parameters to paginate through large result sets:
+
+- First page: `?limit=20&offset=0`
+- Second page: `?limit=20&offset=20`
+- Third page: `?limit=20&offset=40`
+
+<Info>
+  For more complex filtering with sorting and total count, use the [Filter Identities](/api/identities/filter) endpoint with a JSON request body.
+</Info>
+
+## Performance Notes
+
+- When no filters are provided, the endpoint uses a legacy method that retrieves all identities
+- When filters are present, an optimized filtered query is executed
+- For better performance with large datasets, use specific filters
+
+<Info>
+  **See Also:** [Filter Identities](/api/identities/filter), [Get Identity](/api/identities/get)
+</Info>

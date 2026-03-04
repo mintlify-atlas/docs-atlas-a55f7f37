@@ -1,0 +1,470 @@
+---
+title: List Transactions
+api: GET /transactions
+---
+
+Retrieve a paginated list of transactions with optional filtering.
+
+## Query Parameters
+
+<ParamField query="limit" type="integer" default="20">
+  Number of transactions to return per page. Maximum recommended: 100.
+</ParamField>
+
+<ParamField query="offset" type="integer" default="0">
+  Number of transactions to skip for pagination.
+</ParamField>
+
+### Filter Parameters
+
+Apply filters using the format `field_operator=value`:
+
+<ParamField query="status_eq" type="string">
+  Filter by exact status match.
+  
+  Example: `status_eq=APPLIED`
+</ParamField>
+
+<ParamField query="currency_eq" type="string">
+  Filter by exact currency match.
+  
+  Example: `currency_eq=USD`
+</ParamField>
+
+<ParamField query="currency_in" type="string">
+  Filter by multiple currencies (comma-separated).
+  
+  Example: `currency_in=USD,EUR,GBP`
+</ParamField>
+
+<ParamField query="amount_gte" type="number">
+  Filter transactions with amount greater than or equal to value.
+  
+  Example: `amount_gte=1000`
+</ParamField>
+
+<ParamField query="amount_lte" type="number">
+  Filter transactions with amount less than or equal to value.
+  
+  Example: `amount_lte=5000`
+</ParamField>
+
+<ParamField query="created_at_between" type="string">
+  Filter by date range (pipe-separated ISO 8601 timestamps).
+  
+  Example: `created_at_between=2024-01-01T00:00:00Z|2024-12-31T23:59:59Z`
+</ParamField>
+
+<ParamField query="source_eq" type="string">
+  Filter by source balance ID.
+  
+  Example: `source_eq=bln_src123`
+</ParamField>
+
+<ParamField query="destination_eq" type="string">
+  Filter by destination balance ID.
+  
+  Example: `destination_eq=bln_dst456`
+</ParamField>
+
+<ParamField query="reference_eq" type="string">
+  Filter by transaction reference.
+  
+  Example: `reference_eq=order-12345`
+</ParamField>
+
+## Filter Operators
+
+Supported operators for query parameters:
+
+- `eq` - Equals
+- `ne` - Not equals
+- `gt` - Greater than
+- `gte` - Greater than or equal to
+- `lt` - Less than
+- `lte` - Less than or equal to
+- `in` - In list (comma-separated values)
+- `between` - Between two values (pipe-separated)
+- `contains` - Contains substring (for text fields)
+
+## Response
+
+Returns an array of transaction objects.
+
+<ResponseField name="[].transaction_id" type="string">
+  Unique transaction identifier.
+</ResponseField>
+
+<ResponseField name="[].source" type="string">
+  Source balance ID.
+</ResponseField>
+
+<ResponseField name="[].destination" type="string">
+  Destination balance ID.
+</ResponseField>
+
+<ResponseField name="[].reference" type="string">
+  Transaction reference.
+</ResponseField>
+
+<ResponseField name="[].amount" type="number">
+  Amount in major currency units.
+</ResponseField>
+
+<ResponseField name="[].precise_amount" type="string">
+  Exact amount in minor units.
+</ResponseField>
+
+<ResponseField name="[].currency" type="string">
+  Currency code.
+</ResponseField>
+
+<ResponseField name="[].status" type="string">
+  Transaction status.
+</ResponseField>
+
+<ResponseField name="[].created_at" type="string">
+  ISO 8601 creation timestamp.
+</ResponseField>
+
+See [Get Transaction](/api/transactions/get) for complete field documentation.
+
+<ResponseExample>
+```json Success
+[
+  {
+    "transaction_id": "txn_a1b2c3d4e5f6",
+    "source": "bln_src123",
+    "destination": "bln_dst456",
+    "reference": "order-12345",
+    "amount": 100.50,
+    "precise_amount": "10050",
+    "precision": 100,
+    "currency": "USD",
+    "description": "Payment for order #12345",
+    "status": "APPLIED",
+    "created_at": "2024-01-15T10:30:00Z"
+  },
+  {
+    "transaction_id": "txn_b7c8d9e0f1g2",
+    "source": "bln_src123",
+    "destination": "bln_dst789",
+    "reference": "order-12346",
+    "amount": 250.00,
+    "precise_amount": "25000",
+    "precision": 100,
+    "currency": "USD",
+    "description": "Payment for order #12346",
+    "status": "APPLIED",
+    "created_at": "2024-01-15T11:00:00Z"
+  }
+]
+```
+
+```json Empty Result
+[]
+```
+</ResponseExample>
+
+<RequestExample>
+```bash cURL - Basic
+curl -X GET "https://api.blnkfinance.com/transactions?limit=20&offset=0" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```bash cURL - With Filters
+curl -X GET "https://api.blnkfinance.com/transactions?status_eq=APPLIED&currency_eq=USD&amount_gte=100" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```bash cURL - Date Range
+curl -X GET "https://api.blnkfinance.com/transactions?created_at_between=2024-01-01T00:00:00Z|2024-01-31T23:59:59Z" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+```javascript Node.js
+const params = new URLSearchParams({
+  limit: '50',
+  offset: '0',
+  status_eq: 'APPLIED',
+  currency_eq: 'USD'
+});
+
+const response = await fetch(
+  `https://api.blnkfinance.com/transactions?${params}`,
+  {
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+
+const transactions = await response.json();
+```
+
+```python Python
+import requests
+
+params = {
+    'limit': 50,
+    'offset': 0,
+    'status_eq': 'APPLIED',
+    'amount_gte': 100
+}
+
+response = requests.get(
+    'https://api.blnkfinance.com/transactions',
+    params=params,
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+
+transactions = response.json()
+```
+</RequestExample>
+
+## Pagination
+
+### Basic Pagination
+
+Use `limit` and `offset` for pagination:
+
+```bash
+# Page 1 (first 20)
+GET /transactions?limit=20&offset=0
+
+# Page 2 (next 20)
+GET /transactions?limit=20&offset=20
+
+# Page 3 (next 20)
+GET /transactions?limit=20&offset=40
+```
+
+### Pagination Example
+
+```javascript
+async function getAllTransactions() {
+  const allTransactions = [];
+  let offset = 0;
+  const limit = 100;
+  
+  while (true) {
+    const transactions = await fetch(
+      `/transactions?limit=${limit}&offset=${offset}`
+    ).then(r => r.json());
+    
+    if (transactions.length === 0) break;
+    
+    allTransactions.push(...transactions);
+    offset += limit;
+  }
+  
+  return allTransactions;
+}
+```
+
+## Advanced Filtering
+
+For complex filtering requirements, use the [Filter Transactions](/api/transactions/filter) endpoint with POST request body.
+
+### Filter vs List Comparison
+
+**Use GET /transactions (this endpoint) when:**
+- Simple filters (1-3 conditions)
+- Query parameters are sufficient
+- Building shareable URLs
+
+**Use POST /transactions/filter when:**
+- Complex filters (multiple conditions)
+- Combining AND/OR logic
+- Need result counts
+- Sorting and grouping required
+
+## Common Filter Examples
+
+### By Status
+
+```bash
+# Only applied transactions
+GET /transactions?status_eq=APPLIED
+
+# Exclude rejected
+GET /transactions?status_ne=REJECTED
+```
+
+### By Amount Range
+
+```bash
+# Transactions $100-$1000
+GET /transactions?amount_gte=100&amount_lte=1000
+
+# Large transactions only
+GET /transactions?amount_gte=10000
+```
+
+### By Date Range
+
+```bash
+# January 2024 transactions
+GET /transactions?created_at_between=2024-01-01T00:00:00Z|2024-01-31T23:59:59Z
+
+# Last 24 hours (example)
+GET /transactions?created_at_gte=2024-01-15T10:00:00Z
+```
+
+### By Balance
+
+```bash
+# All debits from specific balance
+GET /transactions?source_eq=bln_src123
+
+# All credits to specific balance
+GET /transactions?destination_eq=bln_dst456
+
+# All transactions involving balance (requires Filter endpoint)
+POST /transactions/filter
+```
+
+### Multiple Currencies
+
+```bash
+# USD, EUR, or GBP
+GET /transactions?currency_in=USD,EUR,GBP
+```
+
+### Combined Filters
+
+```bash
+# Applied USD transactions over $100 from specific source
+GET /transactions?status_eq=APPLIED&currency_eq=USD&amount_gte=100&source_eq=bln_src123
+```
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message.
+</ResponseField>
+
+<ResponseField name="errors" type="array">
+  Array of validation errors for invalid filters.
+</ResponseField>
+
+### Common Errors
+
+**400 Bad Request - Invalid Filter**
+
+```json
+{
+  "errors": ["invalid operator 'invalid_op' for field 'amount'"]
+}
+```
+
+**400 Bad Request - Invalid Date Format**
+
+```json
+{
+  "errors": ["invalid date format for 'created_at_between'"]
+}
+```
+
+## Performance Considerations
+
+1. **Use appropriate page sizes**
+   - Small pages (20-50): Better for UI pagination
+   - Large pages (100+): Better for batch processing
+   - Very large pages (>1000): May cause timeouts
+
+2. **Add filters to reduce result sets**
+   - Filter by date range to limit scans
+   - Filter by status to skip rejected transactions
+   - Use specific balance IDs when possible
+
+3. **Consider caching**
+   - Cache recent pages for frequently accessed data
+   - Invalidate cache when new transactions are created
+
+4. **Use POST /transactions/filter for complex queries**
+   - Better performance for multi-field filters
+   - Supports result counting
+   - Allows sorting and grouping
+
+## Use Cases
+
+### Transaction History UI
+
+```javascript
+function TransactionList({ balanceId }) {
+  const [page, setPage] = useState(0);
+  const limit = 20;
+  
+  const { data } = useQuery(['transactions', page], () =>
+    fetch(`/transactions?source_eq=${balanceId}&limit=${limit}&offset=${page * limit}`)
+      .then(r => r.json())
+  );
+  
+  return (
+    <div>
+      {data?.map(txn => <TransactionRow key={txn.transaction_id} {...txn} />)}
+      <Pagination page={page} onChange={setPage} />
+    </div>
+  );
+}
+```
+
+### Export Transactions
+
+```python
+def export_transactions_csv(start_date, end_date):
+    offset = 0
+    limit = 1000
+    
+    with open('transactions.csv', 'w') as f:
+        writer = csv.writer(f)
+        writer.writerow(['ID', 'Date', 'Amount', 'Currency', 'Status'])
+        
+        while True:
+            params = {
+                'limit': limit,
+                'offset': offset,
+                'created_at_between': f'{start_date}|{end_date}'
+            }
+            
+            txns = requests.get('/transactions', params=params).json()
+            if not txns:
+                break
+                
+            for txn in txns:
+                writer.writerow([
+                    txn['transaction_id'],
+                    txn['created_at'],
+                    txn['amount'],
+                    txn['currency'],
+                    txn['status']
+                ])
+            
+            offset += limit
+```
+
+### Monitor Recent Activity
+
+```javascript
+setInterval(async () => {
+  const recent = await fetch(
+    '/transactions?limit=10&offset=0&status_eq=APPLIED'
+  ).then(r => r.json());
+  
+  // Check for new transactions since last check
+  const newTransactions = recent.filter(txn => 
+    new Date(txn.created_at) > lastCheckTime
+  );
+  
+  if (newTransactions.length > 0) {
+    console.log(`${newTransactions.length} new transactions`);
+  }
+}, 60000); // Check every minute
+```
+
+## Related Endpoints
+
+- [Filter Transactions](/api/transactions/filter) - Advanced filtering with POST
+- [Get Transaction](/api/transactions/get) - Retrieve single transaction
+- [Get by Reference](/api/transactions/get-by-reference) - Lookup by reference

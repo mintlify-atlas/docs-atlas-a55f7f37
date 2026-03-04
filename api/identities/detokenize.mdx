@@ -1,0 +1,437 @@
+---
+title: Detokenize Multiple Fields
+description: Retrieve original values of multiple tokenized fields
+api: POST /identities/:id/detokenize
+---
+
+Retrieves the original, unencrypted values of multiple tokenized fields in a single operation. If no fields are specified, all tokenized fields are detokenized.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the identity
+</ParamField>
+
+## Request Body
+
+<ParamField body="fields" type="array">
+  Array of field names to detokenize. If empty or omitted, all tokenized fields will be detokenized.
+  
+  Example: `["email_address", "phone_number"]`
+</ParamField>
+
+## Response
+
+<ResponseField name="fields" type="object">
+  Map of field names to their original, unencrypted values
+</ResponseField>
+
+<RequestExample>
+```json Detokenize Specific Fields
+curl -X POST https://YOUR_BLNK_INSTANCE_URL/identities/idt_1234567890/detokenize \
+  -H "Content-Type: application/json" \
+  -H "X-Blnk-Key: YOUR_API_KEY" \
+  -d '{
+    "fields": ["email_address", "phone_number"]
+  }'
+```
+
+```json Detokenize All Fields
+curl -X POST https://YOUR_BLNK_INSTANCE_URL/identities/idt_1234567890/detokenize \
+  -H "Content-Type: application/json" \
+  -H "X-Blnk-Key: YOUR_API_KEY" \
+  -d '{
+    "fields": []
+  }'
+```
+
+```json Detokenize All Fields (Alternative)
+curl -X POST https://YOUR_BLNK_INSTANCE_URL/identities/idt_1234567890/detokenize \
+  -H "Content-Type: application/json" \
+  -H "X-Blnk-Key: YOUR_API_KEY" \
+  -d '{}'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - OK (Specific Fields)
+{
+  "fields": {
+    "EmailAddress": "john.doe@example.com",
+    "PhoneNumber": "+1234567890"
+  }
+}
+```
+
+```json 200 - OK (All Fields)
+{
+  "fields": {
+    "FirstName": "John",
+    "LastName": "Doe",
+    "EmailAddress": "john.doe@example.com",
+    "PhoneNumber": "+1234567890",
+    "Street": "123 Main Street, Apt 4B",
+    "PostCode": "90210"
+  }
+}
+```
+
+```json 400 - Bad Request (Missing ID)
+{
+  "error": "identity ID is required"
+}
+```
+
+```json 400 - Bad Request (Field Not Tokenized)
+{
+  "error": "field first_name is not tokenized"
+}
+```
+
+```json 400 - Bad Request (Identity Not Found)
+{
+  "error": "identity not found"
+}
+```
+</ResponseExample>
+
+## Behavior
+
+### Specific Fields Mode
+
+When you provide a `fields` array with specific field names:
+
+```json
+{
+  "fields": ["email_address", "phone_number"]
+}
+```
+
+- Only the specified fields are detokenized
+- Each field must be currently tokenized
+- If any field is not tokenized, an error is returned
+- Processing stops at the first error
+
+### All Fields Mode
+
+When you provide an empty `fields` array or omit it entirely:
+
+```json
+{
+  "fields": []
+}
+```
+
+or
+
+```json
+{}
+```
+
+- All tokenized fields are automatically detokenized
+- The system checks `meta_data.tokenized_fields` to find which fields are tokenized
+- Returns a map of all tokenized field names to their original values
+- Fields that are not tokenized are not included in the response
+
+## Security Considerations
+
+<Warning>
+  **Critical Security Notice**: This endpoint retrieves multiple PII fields in plain text. Implement the strictest access controls and comprehensive audit logging.
+</Warning>
+
+### Access Control Requirements
+
+1. **Minimal Privilege**: Only grant access to users who absolutely need it
+2. **Multi-Factor Authentication**: Require MFA for all users with access
+3. **IP Whitelisting**: Restrict access to specific IP addresses
+4. **Time-Based Access**: Implement temporary access windows
+5. **Approval Workflow**: Require manager approval for detokenization requests
+
+### Audit Logging
+
+Log every detokenization request with:
+
+```json
+{
+  "event": "DETOKENIZE_MULTIPLE_FIELDS",
+  "timestamp": "2024-01-15T10:30:00Z",
+  "user_id": "usr_admin123",
+  "user_email": "admin@company.com",
+  "user_role": "compliance_officer",
+  "identity_id": "idt_1234567890",
+  "fields_requested": ["email_address", "phone_number"],
+  "fields_returned": ["EmailAddress", "PhoneNumber"],
+  "ip_address": "192.168.1.100",
+  "user_agent": "Mozilla/5.0...",
+  "justification": "Fraud investigation case #12345",
+  "session_id": "sess_xyz789"
+}
+```
+
+### Compliance Requirements
+
+Ensure compliance with data protection regulations:
+
+- **GDPR Article 32**: Implement appropriate security measures
+- **GDPR Article 30**: Maintain records of processing activities
+- **PCI DSS Requirement 7**: Restrict access to cardholder data
+- **HIPAA § 164.308**: Implement access controls for PHI
+
+## Use Cases
+
+### Customer Service Investigation
+
+```javascript
+// Support agent needs to verify customer details
+const { fields } = await detokenizeFields(
+  'idt_1234567890',
+  ['email_address', 'phone_number']
+);
+
+console.log(`Customer Email: ${fields.EmailAddress}`);
+console.log(`Customer Phone: ${fields.PhoneNumber}`);
+```
+
+### Fraud Investigation
+
+```javascript
+// Fraud team needs all customer information
+const { fields } = await detokenizeFields(
+  'idt_suspicious123',
+  [] // Detokenize all fields
+);
+
+// Analyze all available PII
+const fullProfile = {
+  name: `${fields.FirstName} ${fields.LastName}`,
+  email: fields.EmailAddress,
+  phone: fields.PhoneNumber,
+  address: `${fields.Street}, ${fields.PostCode}`
+};
+```
+
+### Regulatory Audit
+
+```javascript
+// Compliance officer conducting audit
+const { fields } = await detokenizeFields(
+  'idt_audit456',
+  ['email_address', 'street', 'post_code']
+);
+
+// Generate audit report
+const auditReport = {
+  identity_id: 'idt_audit456',
+  contact_email: fields.EmailAddress,
+  registered_address: `${fields.Street}, ${fields.PostCode}`,
+  audit_date: new Date(),
+  auditor: currentUser.email
+};
+```
+
+### Data Export for Customer Request
+
+```javascript
+// Customer requests their personal data (GDPR right of access)
+const identity = await getIdentity('idt_1234567890');
+const { fields: detokenizedFields } = await detokenizeFields(
+  identity.identity_id,
+  [] // All fields
+);
+
+// Merge with identity data
+const exportData = {
+  ...identity,
+  ...detokenizedFields,
+  export_date: new Date(),
+  export_reason: 'customer_data_request'
+};
+```
+
+## Implementation Examples
+
+### With Audit Logging
+
+```javascript
+async function detokenizeWithAudit(identityId, fields, userId, justification) {
+  // Create audit log entry
+  const auditId = await auditLog.create({
+    action: 'DETOKENIZE_MULTIPLE_FIELDS',
+    userId: userId,
+    identityId: identityId,
+    fieldsRequested: fields,
+    justification: justification,
+    timestamp: new Date(),
+    ipAddress: request.ip,
+    userAgent: request.headers['user-agent']
+  });
+  
+  try {
+    // Perform detokenization
+    const response = await fetch(
+      `https://YOUR_BLNK_INSTANCE_URL/identities/${identityId}/detokenize`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Blnk-Key': 'YOUR_API_KEY'
+        },
+        body: JSON.stringify({ fields })
+      }
+    );
+    
+    const data = await response.json();
+    
+    // Update audit log with success
+    await auditLog.update(auditId, {
+      status: 'success',
+      fieldsReturned: Object.keys(data.fields)
+    });
+    
+    return data;
+  } catch (error) {
+    // Update audit log with failure
+    await auditLog.update(auditId, {
+      status: 'failed',
+      error: error.message
+    });
+    
+    throw error;
+  }
+}
+```
+
+### With Approval Workflow
+
+```javascript
+async function requestDetokenization(identityId, fields, reason) {
+  // Create approval request
+  const request = await approvalWorkflow.create({
+    type: 'DETOKENIZE_PII',
+    requestedBy: currentUser.id,
+    identityId: identityId,
+    fields: fields,
+    reason: reason,
+    status: 'pending'
+  });
+  
+  // Notify approvers
+  await notifyApprovers(request);
+  
+  return {
+    message: 'Detokenization request submitted for approval',
+    requestId: request.id,
+    estimatedApprovalTime: '1-2 hours'
+  };
+}
+
+async function approveDetokenization(requestId, approverId) {
+  const request = await approvalWorkflow.get(requestId);
+  
+  // Verify approver has permission
+  if (!hasApprovalPermission(approverId)) {
+    throw new Error('Insufficient permissions to approve');
+  }
+  
+  // Update request status
+  await approvalWorkflow.update(requestId, {
+    status: 'approved',
+    approvedBy: approverId,
+    approvedAt: new Date()
+  });
+  
+  // Perform detokenization
+  const result = await detokenizeFields(
+    request.identityId,
+    request.fields
+  );
+  
+  // Notify requester
+  await notifyRequester(request, result);
+  
+  return result;
+}
+```
+
+## Error Handling
+
+### Sequential Processing
+
+When detokenizing specific fields, processing stops at the first error:
+
+```javascript
+// Request to detokenize 3 fields
+const fields = ['email_address', 'phone_number', 'street'];
+
+// If phone_number is not tokenized:
+// - email_address is successfully detokenized
+// - Error returned for phone_number
+// - street is not processed
+```
+
+### Recovery Strategy
+
+```javascript
+async function detokenizeWithRecovery(identityId, fields) {
+  try {
+    return await detokenizeFields(identityId, fields);
+  } catch (error) {
+    if (error.message.includes('is not tokenized')) {
+      // Get list of actually tokenized fields
+      const { tokenized_fields } = await getTokenizedFields(identityId);
+      
+      // Retry with only tokenized fields
+      const validFields = fields.filter(f => 
+        tokenized_fields.includes(f) || 
+        tokenized_fields.includes(capitalize(f))
+      );
+      
+      if (validFields.length > 0) {
+        return await detokenizeFields(identityId, validFields);
+      }
+    }
+    
+    throw error;
+  }
+}
+```
+
+## Performance Considerations
+
+- **Decryption Time**: ~10-20ms per field
+- **Database Queries**: 1 query to fetch identity
+- **Network Overhead**: One HTTP request regardless of field count
+- **Recommended Batch Size**: Up to 10 fields per request
+
+### Optimization Tips
+
+1. **Cache Detokenized Values**: For read-heavy workflows, cache values temporarily
+2. **Batch Requests**: Process multiple identities in parallel
+3. **Request Only Needed Fields**: Don't use "all fields" mode unless necessary
+
+## Monitoring and Alerts
+
+Set up monitoring for:
+
+- **Volume Alerts**: >100 detokenization requests per hour
+- **Failed Attempts**: >5 failures from same user/IP
+- **Unusual Patterns**: Detokenization outside business hours
+- **Bulk Operations**: Same user detokenizing >50 identities
+
+## Comparison: Specific vs All Fields
+
+| Aspect | Specific Fields | All Fields |
+|--------|----------------|------------|
+| Request Body | `{"fields": ["email_address"]}` | `{"fields": []}` or `{}` |
+| Behavior | Detokenizes only specified fields | Detokenizes all tokenized fields |
+| Error Handling | Fails if field not tokenized | Only returns tokenized fields |
+| Use Case | Targeted access | Complete data export |
+| Security Risk | Lower (minimal exposure) | Higher (full PII exposure) |
+
+<Info>
+  **Recommendation**: Always request specific fields unless you have a legitimate need for all PII data.
+</Info>
+
+<Info>
+  **See Also:** [Detokenize Field](/api/identities/detokenize-field), [Tokenize Multiple Fields](/api/identities/tokenize), [Get Tokenized Fields](/api/identities/get-tokenized-fields)
+</Info>

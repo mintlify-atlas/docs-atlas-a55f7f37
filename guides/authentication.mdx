@@ -1,0 +1,669 @@
+---
+title: Authentication
+description: Secure your Blnk API with master keys and scoped API keys
+---
+
+Blnk provides two authentication methods: a master key for full access and scoped API keys for granular permissions. This guide shows you how to manage authentication and implement secure access control.
+
+## Authentication methods
+
+### Master key
+
+The master key provides unrestricted access to all Blnk API endpoints. It's configured in your `blnk.json` file:
+
+```json
+{
+  "server": {
+    "secret_key": "your-secure-master-key-here",
+    "secure": true
+  }
+}
+```
+
+<Warning>
+  Keep your master key secret! Never commit it to version control or share it publicly.
+</Warning>
+
+### API keys
+
+API keys provide scoped access with specific permissions. They're ideal for:
+- Third-party integrations
+- Mobile applications
+- Microservices
+- Client-facing APIs
+
+## Using the master key
+
+Include the master key in the `X-Blnk-Key` header:
+
+```bash
+curl -X POST https://api.yourapp.com/transactions \
+  -H "X-Blnk-Key: your-master-key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 100.00,
+    "currency": "USD",
+    "source": "bln_source",
+    "destination": "bln_dest"
+  }'
+```
+
+The master key grants access to **all** endpoints.
+
+## Creating API keys
+
+Generate scoped API keys for limited access:
+
+<Steps>
+  <Step title="Create API key with scopes">
+    ```json
+    POST /api-keys
+    X-Blnk-Key: your-master-key
+
+    {
+      "name": "Mobile App Key",
+      "owner_id": "app_mobile_v1",
+      "scopes": [
+        "transactions:read",
+        "transactions:write",
+        "balances:read"
+      ],
+      "expires_at": "2025-12-31T23:59:59Z"
+    }
+    ```
+  </Step>
+
+  <Step title="Response with API key">
+    ```json
+    {
+      "api_key_id": "key_abc123xyz",
+      "key": "blnk_sk_1234567890abcdef",
+      "name": "Mobile App Key",
+      "owner_id": "app_mobile_v1",
+      "scopes": [
+        "transactions:read",
+        "transactions:write",
+        "balances:read"
+      ],
+      "expires_at": "2025-12-31T23:59:59Z",
+      "created_at": "2024-01-15T10:00:00Z",
+      "active": true
+    }
+    ```
+
+    <Warning>
+      The `key` field is only returned once during creation. Store it securely!
+    </Warning>
+  </Step>
+
+  <Step title="Use API key in requests">
+    ```bash
+    curl -X GET https://api.yourapp.com/balances/bln_123 \
+      -H "X-Blnk-Key: blnk_sk_1234567890abcdef"
+    ```
+  </Step>
+</Steps>
+
+## Available scopes
+
+API keys use resource:action format for permissions:
+
+### Transaction scopes
+
+<CardGroup cols={2}>
+  <Card title="transactions:read" icon="book-open">
+    View transactions and transaction details
+  </Card>
+
+  <Card title="transactions:write" icon="pen">
+    Create and record new transactions
+  </Card>
+</CardGroup>
+
+### Balance scopes
+
+<CardGroup cols={2}>
+  <Card title="balances:read" icon="book-open">
+    View balance information
+  </Card>
+
+  <Card title="balances:write" icon="pen">
+    Create new balances
+  </Card>
+</CardGroup>
+
+### Account scopes
+
+<CardGroup cols={2}>
+  <Card title="accounts:read" icon="book-open">
+    View account information
+  </Card>
+
+  <Card title="accounts:write" icon="pen">
+    Create and modify accounts
+  </Card>
+</CardGroup>
+
+### Ledger scopes
+
+<CardGroup cols={2}>
+  <Card title="ledgers:read" icon="book-open">
+    View ledger information
+  </Card>
+
+  <Card title="ledgers:write" icon="pen">
+    Create and modify ledgers
+  </Card>
+</CardGroup>
+
+### Identity scopes
+
+<CardGroup cols={2}>
+  <Card title="identities:read" icon="book-open">
+    View identity information
+  </Card>
+
+  <Card title="identities:write" icon="pen">
+    Create and modify identities
+  </Card>
+</CardGroup>
+
+### Monitor scopes
+
+<CardGroup cols={2}>
+  <Card title="balance-monitors:read" icon="book-open">
+    View balance monitors
+  </Card>
+
+  <Card title="balance-monitors:write" icon="pen">
+    Create and manage monitors
+  </Card>
+</CardGroup>
+
+### Reconciliation scopes
+
+<CardGroup cols={2}>
+  <Card title="reconciliation:read" icon="book-open">
+    View reconciliation data
+  </Card>
+
+  <Card title="reconciliation:write" icon="pen">
+    Start and manage reconciliations
+  </Card>
+</CardGroup>
+
+### Other scopes
+
+<CardGroup cols={2}>
+  <Card title="hooks:read" icon="book-open">
+    View webhook configurations
+  </Card>
+
+  <Card title="hooks:write" icon="pen">
+    Create and manage webhooks
+  </Card>
+
+  <Card title="api-keys:read" icon="book-open">
+    View API keys (own keys only)
+  </Card>
+
+  <Card title="api-keys:write" icon="pen">
+    Create and revoke API keys
+  </Card>
+
+  <Card title="search:read" icon="book-open">
+    Search across resources
+  </Card>
+
+  <Card title="metadata:write" icon="pen">
+    Update metadata on resources
+  </Card>
+</CardGroup>
+
+## Managing API keys
+
+### List all API keys
+
+```bash
+GET /api-keys?owner_id=app_mobile_v1
+X-Blnk-Key: your-master-key
+```
+
+```json
+[
+  {
+    "api_key_id": "key_abc123xyz",
+    "name": "Mobile App Key",
+    "owner_id": "app_mobile_v1",
+    "scopes": [
+      "transactions:read",
+      "balances:read"
+    ],
+    "expires_at": "2025-12-31T23:59:59Z",
+    "created_at": "2024-01-15T10:00:00Z",
+    "last_used": "2024-01-16T14:30:00Z",
+    "active": true
+  }
+]
+```
+
+### Revoke an API key
+
+```bash
+DELETE /api-keys/key_abc123xyz
+X-Blnk-Key: your-master-key
+```
+
+```json
+{
+  "message": "API key revoked successfully"
+}
+```
+
+Revoked keys immediately stop working.
+
+## Common API key configurations
+
+### Read-only access
+
+For analytics and reporting:
+
+```json
+POST /api-keys
+{
+  "name": "Analytics Dashboard",
+  "owner_id": "dashboard_analytics",
+  "scopes": [
+    "transactions:read",
+    "balances:read",
+    "accounts:read",
+    "search:read"
+  ],
+  "expires_at": "2025-12-31T23:59:59Z"
+}
+```
+
+### Mobile app key
+
+For customer-facing mobile applications:
+
+```json
+POST /api-keys
+{
+  "name": "Customer Mobile App",
+  "owner_id": "app_mobile_customer",
+  "scopes": [
+    "transactions:read",
+    "transactions:write",
+    "balances:read"
+  ],
+  "expires_at": "2025-12-31T23:59:59Z"
+}
+```
+
+### Third-party integration
+
+For payment processor integration:
+
+```json
+POST /api-keys
+{
+  "name": "Stripe Integration",
+  "owner_id": "integration_stripe",
+  "scopes": [
+    "transactions:write",
+    "transactions:read",
+    "balances:read",
+    "reconciliation:write"
+  ],
+  "expires_at": "2025-12-31T23:59:59Z"
+}
+```
+
+### Webhook management key
+
+For managing webhooks only:
+
+```json
+POST /api-keys
+{
+  "name": "Webhook Manager",
+  "owner_id": "service_webhook_manager",
+  "scopes": [
+    "hooks:read",
+    "hooks:write"
+  ],
+  "expires_at": "2025-12-31T23:59:59Z"
+}
+```
+
+## Automatic metadata injection
+
+When using API keys, Blnk automatically adds the key ID to transaction metadata:
+
+```json
+// Request with API key
+POST /transactions
+X-Blnk-Key: blnk_sk_abc123
+
+{
+  "amount": 100.00,
+  "source": "bln_source",
+  "destination": "bln_dest"
+}
+
+// Blnk automatically injects:
+{
+  "amount": 100.00,
+  "source": "bln_source",
+  "destination": "bln_dest",
+  "meta_data": {
+    "BLNK_GENERATED_BY": "key_abc123xyz"
+  }
+}
+```
+
+This helps with audit trails and tracking which API key created each transaction.
+
+## Implementation code (from api/middleware/auth.go:181-270)
+
+How Blnk authenticates requests:
+
+```go
+func (m *AuthMiddleware) Authenticate() gin.HandlerFunc {
+    return func(c *gin.Context) {
+        // Skip auth for health endpoints
+        if c.Request.URL.Path == "/" || c.Request.URL.Path == "/health" {
+            c.Next()
+            return
+        }
+
+        // Check if secure mode is enabled
+        conf, err := config.Fetch()
+        if err == nil && conf != nil && !conf.Server.Secure {
+            c.Next()
+            return
+        }
+
+        key := extractKey(c)
+        if key == "" {
+            c.JSON(401, gin.H{"error": "Authentication required. Use X-Blnk-Key header"})
+            c.Abort()
+            return
+        }
+
+        // Check if it's the master key
+        if err == nil && conf != nil && conf.Server.SecretKey == key {
+            c.Set("isMasterKey", true)
+            c.Next()
+            return
+        }
+
+        // Try API key authentication
+        apiKey, err := m.service.GetAPIKeyByKey(c.Request.Context(), key)
+        if err != nil {
+            c.JSON(401, gin.H{"error": "Invalid API key"})
+            c.Abort()
+            return
+        }
+
+        if !apiKey.IsValid() {
+            c.JSON(401, gin.H{"error": "API key is expired or revoked"})
+            c.Abort()
+            return
+        }
+
+        // Determine required resource from path
+        resource := getResourceFromPath(c.Request.URL.Path)
+        if resource == "" {
+            c.JSON(403, gin.H{"error": "Unknown resource type"})
+            c.Abort()
+            return
+        }
+
+        // Check if API key has permission
+        if !HasPermission(apiKey.Scopes, resource, c.Request.Method) {
+            action := methodToAction[c.Request.Method]
+            c.JSON(403, gin.H{"error": "Insufficient permissions for " + string(resource) + ":" + string(action)})
+            c.Abort()
+            return
+        }
+
+        // Inject API key ID into metadata for POST requests
+        if c.Request.Method == "POST" && c.Request.Body != nil {
+            if err := injectAPIKeyToMetadata(c, apiKey.APIKeyID); err != nil {
+                logrus.Error("Failed to inject API key ID into metadata:", err)
+            }
+        }
+
+        // Update last used timestamp
+        go func() {
+            _ = m.service.UpdateLastUsed(c.Request.Context(), apiKey.APIKeyID)
+        }()
+
+        c.Set("apiKey", apiKey)
+        c.Next()
+    }
+}
+```
+
+## Disabling authentication
+
+For development or internal deployments, you can disable authentication:
+
+```json
+{
+  "server": {
+    "secure": false
+  }
+}
+```
+
+<Warning>
+  Never disable authentication in production! This exposes your entire API.
+</Warning>
+
+## Best practices
+
+<CardGroup cols={2}>
+  <Card title="Rotate keys regularly" icon="rotate">
+    Create new API keys and revoke old ones periodically
+  </Card>
+
+  <Card title="Use least privilege" icon="shield-halved">
+    Grant only the minimum scopes needed for each integration
+  </Card>
+
+  <Card title="Set expiry dates" icon="calendar-xmark">
+    Always set expiration dates for API keys
+  </Card>
+
+  <Card title="Monitor key usage" icon="chart-line">
+    Track `last_used` timestamps to identify unused keys
+  </Card>
+
+  <Card title="Revoke immediately" icon="ban">
+    Revoke compromised keys immediately
+  </Card>
+
+  <Card title="Store securely" icon="vault">
+    Use environment variables or secret managers for keys
+  </Card>
+</CardGroup>
+
+## Handling authentication errors
+
+### Missing authentication
+
+```json
+{
+  "error": "Authentication required. Use X-Blnk-Key header"
+}
+```
+
+**Solution**: Include `X-Blnk-Key` header in all requests.
+
+### Invalid API key
+
+```json
+{
+  "error": "Invalid API key"
+}
+```
+
+**Solution**: Verify the key is correct and hasn't been revoked.
+
+### Expired API key
+
+```json
+{
+  "error": "API key is expired or revoked"
+}
+```
+
+**Solution**: Create a new API key or extend the expiration date.
+
+### Insufficient permissions
+
+```json
+{
+  "error": "Insufficient permissions for transactions:write"
+}
+```
+
+**Solution**: Update the API key scopes or use a key with appropriate permissions.
+
+## Environment-specific keys
+
+Use different API keys for each environment:
+
+```bash
+# Development
+export BLNK_API_KEY="blnk_sk_dev_1234567890"
+
+# Staging
+export BLNK_API_KEY="blnk_sk_staging_abcdefgh"
+
+# Production
+export BLNK_API_KEY="blnk_sk_prod_xyz7890abc"
+```
+
+## SDK authentication examples
+
+### Node.js
+
+```javascript
+const axios = require('axios');
+
+const blnkClient = axios.create({
+  baseURL: 'https://api.yourapp.com',
+  headers: {
+    'X-Blnk-Key': process.env.BLNK_API_KEY
+  }
+});
+
+// Use the client
+const response = await blnkClient.post('/transactions', {
+  amount: 100.00,
+  source: 'bln_source',
+  destination: 'bln_dest'
+});
+```
+
+### Python
+
+```python
+import os
+import requests
+
+class BlnkClient:
+    def __init__(self):
+        self.base_url = 'https://api.yourapp.com'
+        self.headers = {
+            'X-Blnk-Key': os.environ['BLNK_API_KEY']
+        }
+    
+    def create_transaction(self, data):
+        response = requests.post(
+            f'{self.base_url}/transactions',
+            json=data,
+            headers=self.headers
+        )
+        return response.json()
+
+# Use the client
+client = BlnkClient()
+result = client.create_transaction({
+    'amount': 100.00,
+    'source': 'bln_source',
+    'destination': 'bln_dest'
+})
+```
+
+### Go
+
+```go
+package main
+
+import (
+    "bytes"
+    "encoding/json"
+    "net/http"
+    "os"
+)
+
+type BlnkClient struct {
+    BaseURL string
+    APIKey  string
+    Client  *http.Client
+}
+
+func NewBlnkClient() *BlnkClient {
+    return &BlnkClient{
+        BaseURL: "https://api.yourapp.com",
+        APIKey:  os.Getenv("BLNK_API_KEY"),
+        Client:  &http.Client{},
+    }
+}
+
+func (c *BlnkClient) CreateTransaction(data map[string]interface{}) error {
+    body, _ := json.Marshal(data)
+    
+    req, _ := http.NewRequest("POST", c.BaseURL+"/transactions", bytes.NewBuffer(body))
+    req.Header.Set("X-Blnk-Key", c.APIKey)
+    req.Header.Set("Content-Type", "application/json")
+    
+    resp, err := c.Client.Do(req)
+    if err != nil {
+        return err
+    }
+    defer resp.Body.Close()
+    
+    return nil
+}
+```
+
+## Security checklist
+
+- [ ] Store master key in secure environment variable
+- [ ] Never commit API keys to version control
+- [ ] Use HTTPS for all API requests
+- [ ] Set expiration dates on all API keys
+- [ ] Revoke unused or compromised keys immediately
+- [ ] Monitor API key usage via `last_used` timestamps
+- [ ] Use scoped API keys instead of master key when possible
+- [ ] Implement rate limiting on your endpoints
+- [ ] Log authentication failures for security monitoring
+- [ ] Rotate API keys regularly (every 90 days recommended)
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Webhooks" href="/guides/webhooks" icon="webhook">
+    Secure your webhook endpoints with API keys
+  </Card>
+
+  <Card title="Wallet Management" href="/guides/wallet-management" icon="wallet">
+    Start building with authenticated API requests
+  </Card>
+</CardGroup>

@@ -1,0 +1,233 @@
+---
+title: 'Search Collection'
+description: 'Search for documents in a specific collection'
+---
+
+## Endpoint
+
+```
+POST /search/:collection
+```
+
+Searches for documents in a specific Blnk collection using Typesense full-text search capabilities. This endpoint provides powerful search features including filtering, sorting, and faceting.
+
+## Path Parameters
+
+<ParamField path="collection" type="string" required>
+  The collection to search. Supported values:
+  - `ledgers`: Search ledgers
+  - `balances`: Search balances
+  - `transactions`: Search transactions
+  - `identities`: Search identities
+  - `reconciliations`: Search reconciliations
+</ParamField>
+
+## Request Body
+
+The request body accepts Typesense search parameters.
+
+<ParamField body="q" type="string" required>
+  The search query. Use `*` to match all documents
+</ParamField>
+
+<ParamField body="query_by" type="string">
+  Comma-separated list of fields to search in. If not specified, searches all text fields
+  
+  Examples:
+  - For transactions: `"reference,description"`
+  - For identities: `"first_name,last_name,email_address"`
+  - For balances: `"balance_id,currency"`
+</ParamField>
+
+<ParamField body="filter_by" type="string">
+  Filter conditions to narrow down results. Use Typesense filter syntax
+  
+  Examples:
+  - `"currency:USD"`
+  - `"status:completed && amount:>100"`
+  - `"created_at:>1704067200"`
+</ParamField>
+
+<ParamField body="sort_by" type="string">
+  Field(s) to sort by. Prefix with `-` for descending order
+  
+  Examples:
+  - `"created_at:desc"`
+  - `"amount:asc"`
+</ParamField>
+
+<ParamField body="per_page" type="integer" default="10">
+  Number of results per page (max 250)
+</ParamField>
+
+<ParamField body="page" type="integer" default="1">
+  Page number to retrieve
+</ParamField>
+
+<ParamField body="facet_by" type="string">
+  Comma-separated list of fields to facet by
+  
+  Example: `"currency,status"`
+</ParamField>
+
+## Response
+
+<ResponseField name="found" type="integer">
+  Total number of documents matching the search
+</ResponseField>
+
+<ResponseField name="hits" type="array">
+  Array of search results
+  <Expandable title="Hit Object">
+    <ResponseField name="document" type="object">
+      The matched document with all its fields
+    </ResponseField>
+    <ResponseField name="highlights" type="array">
+      Highlighted portions of the document that matched the query
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="facet_counts" type="array">
+  Facet counts for the requested facet fields
+</ResponseField>
+
+<ResponseField name="page" type="integer">
+  Current page number
+</ResponseField>
+
+<ResponseField name="out_of" type="integer">
+  Total number of pages
+</ResponseField>
+
+## Example Requests
+
+### Search Transactions by Reference
+
+```json
+{
+  "q": "INV-2024",
+  "query_by": "reference,description",
+  "filter_by": "status:completed",
+  "sort_by": "created_at:desc",
+  "per_page": 20,
+  "page": 1
+}
+```
+
+### Search USD Balances
+
+```json
+{
+  "q": "*",
+  "filter_by": "currency:USD",
+  "sort_by": "balance:desc",
+  "per_page": 50
+}
+```
+
+### Search Identities by Email
+
+```json
+{
+  "q": "john@example.com",
+  "query_by": "email_address,first_name,last_name",
+  "per_page": 10
+}
+```
+
+### Search with Faceting
+
+```json
+{
+  "q": "*",
+  "query_by": "currency",
+  "facet_by": "currency,status",
+  "per_page": 100
+}
+```
+
+## Example Response
+
+```json
+{
+  "found": 142,
+  "hits": [
+    {
+      "document": {
+        "transaction_id": "txn_123abc",
+        "amount": 100.50,
+        "currency": "USD",
+        "reference": "INV-2024-001",
+        "description": "Payment for invoice",
+        "status": "completed",
+        "created_at": 1709553600
+      },
+      "highlights": [
+        {
+          "field": "reference",
+          "snippet": "<mark>INV-2024</mark>-001"
+        }
+      ]
+    }
+  ],
+  "facet_counts": [
+    {
+      "field_name": "status",
+      "counts": [
+        {"value": "completed", "count": 120},
+        {"value": "pending", "count": 22}
+      ]
+    }
+  ],
+  "page": 1,
+  "out_of": 8
+}
+```
+
+## Advanced Filtering
+
+### Numeric Filters
+
+```json
+{
+  "q": "*",
+  "filter_by": "amount:>100 && amount:<1000"
+}
+```
+
+### Date Range Filters
+
+```json
+{
+  "q": "*",
+  "filter_by": "created_at:>1704067200 && created_at:<1709553600"
+}
+```
+
+### Multiple Conditions
+
+```json
+{
+  "q": "*",
+  "filter_by": "currency:USD && status:completed && amount:>500"
+}
+```
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+### Common Errors
+
+- **400 Bad Request**: Invalid collection name or search parameters
+- **500 Internal Server Error**: Search service error
+
+## Performance Tips
+
+1. **Use specific query_by fields**: Searching specific fields is faster than searching all fields
+2. **Apply filters**: Use `filter_by` to narrow results before searching
+3. **Limit results**: Use appropriate `per_page` values (smaller is faster)
+4. **Leverage facets**: Use faceting to understand data distribution before refining searches

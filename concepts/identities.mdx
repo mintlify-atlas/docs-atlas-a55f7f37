@@ -1,0 +1,547 @@
+---
+title: "Identities"
+description: "Manage customer identities with secure PII tokenization in Blnk"
+---
+
+## What are identities?
+
+Identities represent the people or organizations that own balances in your ledger system. The Identity model in Blnk allows you to store customer information, personal details, and business data while providing built-in support for **PII (Personally Identifiable Information) tokenization** to meet compliance and privacy requirements.
+
+Identities help you:
+
+- **Link balances to customers** for easy account management
+- **Store customer information** in a structured format
+- **Tokenize sensitive data** to comply with privacy regulations
+- **Manage both individuals and organizations** with flexible fields
+- **Maintain KYC/compliance data** alongside financial records
+
+## Identity structure
+
+The Identity model in Blnk contains the following fields:
+
+<ParamField path="identity_id" type="string">
+  Unique identifier for the identity (auto-generated)
+</ParamField>
+
+<ParamField path="identity_type" type="string">
+  Type of identity (e.g., "individual", "business", "corporate")
+</ParamField>
+
+<ParamField path="organization_name" type="string">
+  Name of the organization (for business identities)
+</ParamField>
+
+<ParamField path="category" type="string">
+  Category or classification of the identity
+</ParamField>
+
+<ParamField path="first_name" type="string">
+  Individual's first name
+</ParamField>
+
+<ParamField path="last_name" type="string">
+  Individual's last name
+</ParamField>
+
+<ParamField path="other_names" type="string">
+  Middle names or other names
+</ParamField>
+
+<ParamField path="gender" type="string">
+  Gender information
+</ParamField>
+
+<ParamField path="email_address" type="string">
+  Email address
+</ParamField>
+
+<ParamField path="phone_number" type="string">
+  Phone number
+</ParamField>
+
+<ParamField path="nationality" type="string">
+  Nationality or citizenship
+</ParamField>
+
+<ParamField path="street" type="string">
+  Street address
+</ParamField>
+
+<ParamField path="country" type="string">
+  Country
+</ParamField>
+
+<ParamField path="state" type="string">
+  State or province
+</ParamField>
+
+<ParamField path="post_code" type="string">
+  Postal or ZIP code
+</ParamField>
+
+<ParamField path="city" type="string">
+  City
+</ParamField>
+
+<ParamField path="dob" type="timestamp">
+  Date of birth
+</ParamField>
+
+<ParamField path="created_at" type="timestamp">
+  When the identity was created
+</ParamField>
+
+<ParamField path="meta_data" type="object">
+  Custom metadata and tokenization tracking
+</ParamField>
+
+### Example identity object
+
+```json
+{
+  "identity_id": "id_abc123def456",
+  "identity_type": "individual",
+  "first_name": "Jane",
+  "last_name": "Doe",
+  "email_address": "jane.doe@example.com",
+  "phone_number": "+1234567890",
+  "nationality": "US",
+  "street": "123 Main Street",
+  "city": "New York",
+  "state": "NY",
+  "post_code": "10001",
+  "country": "USA",
+  "dob": "1990-01-15T00:00:00Z",
+  "created_at": "2024-03-04T10:30:00Z",
+  "meta_data": {
+    "kyc_status": "verified",
+    "customer_tier": "premium"
+  }
+}
+```
+
+## Creating an identity
+
+### Individual identity
+
+Create an identity for an individual customer:
+
+```bash
+curl -X POST http://localhost:5001/identities \
+  -H "Content-Type: application/json" \
+  -d '{
+    "identity_type": "individual",
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "email_address": "jane.doe@example.com",
+    "phone_number": "+1234567890",
+    "nationality": "US",
+    "street": "123 Main Street",
+    "city": "New York",
+    "state": "NY",
+    "post_code": "10001",
+    "country": "USA",
+    "dob": "1990-01-15T00:00:00Z",
+    "meta_data": {
+      "kyc_status": "pending",
+      "customer_tier": "standard"
+    }
+  }'
+```
+
+<Accordion title="Response">
+```json
+{
+  "identity_id": "id_abc123def456",
+  "identity_type": "individual",
+  "first_name": "Jane",
+  "last_name": "Doe",
+  "email_address": "jane.doe@example.com",
+  "phone_number": "+1234567890",
+  "nationality": "US",
+  "street": "123 Main Street",
+  "city": "New York",
+  "state": "NY",
+  "post_code": "10001",
+  "country": "USA",
+  "dob": "1990-01-15T00:00:00Z",
+  "created_at": "2024-03-04T10:30:00Z",
+  "meta_data": {
+    "kyc_status": "pending",
+    "customer_tier": "standard"
+  }
+}
+```
+</Accordion>
+
+### Business identity
+
+Create an identity for a business or organization:
+
+```bash
+curl -X POST http://localhost:5001/identities \
+  -H "Content-Type: application/json" \
+  -d '{
+    "identity_type": "business",
+    "organization_name": "Acme Corporation",
+    "category": "technology",
+    "email_address": "contact@acme.com",
+    "phone_number": "+1987654321",
+    "street": "456 Business Ave",
+    "city": "San Francisco",
+    "state": "CA",
+    "post_code": "94105",
+    "country": "USA",
+    "meta_data": {
+      "business_registration": "BR123456",
+      "tax_id": "TAX789012"
+    }
+  }'
+```
+
+## Linking identities to balances
+
+Identities can be linked to balances to associate customer information with their accounts.
+
+### Create a balance with an identity
+
+```bash
+curl -X POST http://localhost:5001/balances \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ledger_id": "ldg_customer123",
+    "currency": "USD",
+    "identity_id": "id_abc123def456"
+  }'
+```
+
+### Link an existing balance to an identity
+
+```bash
+curl -X PUT http://localhost:5001/balances/bal_xyz789/identity \
+  -H "Content-Type: application/json" \
+  -d '{"identity_id": "id_abc123def456"}'
+```
+
+### Retrieve a balance with identity information
+
+```bash
+curl "http://localhost:5001/balances/bal_xyz789?include=identity"
+```
+
+The response includes the full identity object:
+
+```json
+{
+  "balance_id": "bal_xyz789",
+  "balance": "50000",
+  "currency": "USD",
+  "identity_id": "id_abc123def456",
+  "identity": {
+    "identity_id": "id_abc123def456",
+    "first_name": "Jane",
+    "last_name": "Doe",
+    "email_address": "jane.doe@example.com"
+  }
+}
+```
+
+## PII tokenization
+
+Blnk provides built-in tokenization to protect sensitive personally identifiable information (PII). Tokenization replaces sensitive data with secure tokens, helping you comply with privacy regulations like GDPR, CCPA, and PCI DSS.
+
+### How tokenization works
+
+1. **Store original data**: Sensitive fields are encrypted and stored securely
+2. **Replace with tokens**: Field values are replaced with secure tokens
+3. **Track tokenized fields**: Metadata tracks which fields are tokenized
+4. **Detokenize when needed**: Retrieve original values with proper authorization
+
+### Tokenizing identity fields
+
+Tokenize specific fields of an identity:
+
+```bash
+curl -X POST http://localhost:5001/identities/id_abc123def456/tokenize \
+  -H "Content-Type: application/json" \
+  -d '{
+    "fields": ["email_address", "phone_number", "street"]
+  }'
+```
+
+After tokenization, the identity looks like:
+
+```json
+{
+  "identity_id": "id_abc123def456",
+  "first_name": "Jane",
+  "last_name": "Doe",
+  "email_address": "tok_email_xyz789",
+  "phone_number": "tok_phone_abc123",
+  "street": "tok_street_def456",
+  "meta_data": {
+    "tokenized_fields": {
+      "EmailAddress": true,
+      "PhoneNumber": true,
+      "Street": true
+    }
+  }
+}
+```
+
+### Tokenizing a single field
+
+```bash
+curl -X POST http://localhost:5001/identities/id_abc123def456/tokenize/email_address
+```
+
+### Detokenizing fields
+
+Retrieve the original values of tokenized fields:
+
+```bash
+curl -X POST http://localhost:5001/identities/id_abc123def456/detokenize \
+  -H "Content-Type: application/json" \
+  -d '{
+    "fields": ["email_address", "phone_number"]
+  }'
+```
+
+<Accordion title="Response">
+```json
+{
+  "fields": {
+    "email_address": "jane.doe@example.com",
+    "phone_number": "+1234567890"
+  }
+}
+```
+</Accordion>
+
+### Detokenize all fields
+
+Omit the `fields` parameter to detokenize all tokenized fields:
+
+```bash
+curl -X POST http://localhost:5001/identities/id_abc123def456/detokenize \
+  -H "Content-Type: application/json" \
+  -d '{}'
+```
+
+### View tokenized fields
+
+Check which fields are currently tokenized:
+
+```bash
+curl http://localhost:5001/identities/id_abc123def456/tokenized-fields
+```
+
+<Accordion title="Response">
+```json
+{
+  "tokenized_fields": [
+    "EmailAddress",
+    "PhoneNumber",
+    "Street"
+  ]
+}
+```
+</Accordion>
+
+## Managing identities
+
+### Retrieve an identity
+
+```bash
+curl http://localhost:5001/identities/id_abc123def456
+```
+
+### List all identities
+
+```bash
+# Get identities with pagination
+curl "http://localhost:5001/identities?limit=20&offset=0"
+```
+
+### Filter identities
+
+```bash
+# Filter by identity type
+curl "http://localhost:5001/identities?identity_type_eq=individual"
+
+# Filter by name
+curl "http://localhost:5001/identities?first_name_eq=Jane"
+
+# Filter by category
+curl "http://localhost:5001/identities?category_in=retail,premium"
+```
+
+### Update an identity
+
+```bash
+curl -X PUT http://localhost:5001/identities/id_abc123def456 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email_address": "jane.newemail@example.com",
+    "meta_data": {
+      "kyc_status": "verified",
+      "customer_tier": "premium"
+    }
+  }'
+```
+
+### Delete an identity
+
+```bash
+curl -X DELETE http://localhost:5001/identities/id_abc123def456
+```
+
+<Warning>
+Deleting an identity does not delete associated balances. Ensure you handle balance ownership before deleting identities.
+</Warning>
+
+## Use cases
+
+<AccordionGroup>
+  <Accordion title="Customer onboarding">
+    Create an identity during customer registration:
+    
+    1. Collect customer information
+    2. Create identity record
+    3. Tokenize sensitive fields (email, phone, address)
+    4. Create customer balance linked to identity
+    5. Store only the identity_id in your application
+    
+    This keeps PII in Blnk's secure storage while your application works with IDs.
+  </Accordion>
+  
+  <Accordion title="KYC/compliance workflows">
+    Use identities to manage compliance:
+    
+    ```json
+    {
+      "meta_data": {
+        "kyc_status": "verified",
+        "kyc_date": "2024-03-04",
+        "kyc_provider": "provider_name",
+        "risk_level": "low",
+        "verification_documents": ["passport", "utility_bill"]
+      }
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Multi-currency customer accounts">
+    Link multiple balances (different currencies) to one identity:
+    
+    ```bash
+    # Create USD balance
+    curl -X POST http://localhost:5001/balances \
+      -d '{"identity_id": "id_customer", "currency": "USD"}'
+    
+    # Create EUR balance
+    curl -X POST http://localhost:5001/balances \
+      -d '{"identity_id": "id_customer", "currency": "EUR"}'
+    ```
+    
+    Now you can query all balances for a customer by their identity_id.
+  </Accordion>
+  
+  <Accordion title="Privacy-compliant data handling">
+    Tokenize PII for GDPR/CCPA compliance:
+    
+    - Tokenize sensitive fields on creation
+    - Only detokenize when necessary (customer support, compliance checks)
+    - Log detokenization requests for audit trails
+    - Implement role-based access to detokenization endpoints
+  </Accordion>
+</AccordionGroup>
+
+## Best practices
+
+<AccordionGroup>
+  <Accordion title="Tokenize sensitive fields by default">
+    Always tokenize PII fields that you don't need for regular operations:
+    
+    - Email addresses
+    - Phone numbers
+    - Street addresses
+    - Date of birth
+    - Government IDs
+    
+    Keep non-sensitive fields (like names) in plain text for easier querying.
+  </Accordion>
+  
+  <Accordion title="Use metadata for flexible data storage">
+    Store additional customer information in `meta_data`:
+    
+    ```json
+    {
+      "meta_data": {
+        "kyc_status": "verified",
+        "account_manager": "manager_123",
+        "customer_since": "2024-01-15",
+        "preferences": {
+          "notifications": true,
+          "newsletter": false
+        }
+      }
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Implement access controls">
+    Restrict access to detokenization endpoints:
+    
+    - Require authentication and authorization
+    - Log all detokenization requests
+    - Implement rate limiting
+    - Use role-based permissions (only support staff can detokenize)
+  </Accordion>
+  
+  <Accordion title="Separate identity types clearly">
+    Use `identity_type` and `category` consistently:
+    
+    ```json
+    {
+      "identity_type": "individual",
+      "category": "retail_customer"
+    }
+    ```
+    
+    ```json
+    {
+      "identity_type": "business",
+      "category": "merchant"
+    }
+    ```
+    
+    This makes filtering and reporting easier.
+  </Accordion>
+  
+  <Accordion title="Handle identity updates carefully">
+    When customers update their information:
+    
+    1. Verify the update request
+    2. Log the change for audit purposes
+    3. Re-tokenize if updating sensitive fields
+    4. Update any cached data in your application
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Balances" icon="wallet" href="/concepts/balances">
+    Link identities to customer balances
+  </Card>
+  <Card title="Transactions" icon="arrow-right-arrow-left" href="/concepts/transactions">
+    Record financial movements for customers
+  </Card>
+  <Card title="Privacy & Compliance" icon="shield-check" href="/guides/privacy-compliance">
+    Learn more about compliance features
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/identities">
+    Complete API documentation for identities
+  </Card>
+</CardGroup>

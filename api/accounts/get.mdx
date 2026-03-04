@@ -1,0 +1,171 @@
+---
+title: 'Get Account'
+description: 'Retrieve a specific account by ID'
+---
+
+## Endpoint
+
+```
+GET /accounts/:id
+```
+
+Retrieves detailed information about a specific account, including optional related data.
+
+## Path Parameters
+
+<ParamField path="id" type="string" required>
+  The unique identifier of the account to retrieve
+</ParamField>
+
+## Query Parameters
+
+<ParamField query="include" type="string[]">
+  Optional array of related resources to include in the response. Supported values:
+  - `balance`: Include the associated balance details
+  - `ledger`: Include the ledger details
+  - `identity`: Include the identity/owner details
+  
+  Example: `?include=balance&include=ledger`
+</ParamField>
+
+## Response
+
+<ResponseField name="account_id" type="string">
+  The unique identifier for the account
+</ResponseField>
+
+<ResponseField name="name" type="string">
+  The account name
+</ResponseField>
+
+<ResponseField name="number" type="string">
+  The account number
+</ResponseField>
+
+<ResponseField name="bank_name" type="string">
+  The bank or financial institution name
+</ResponseField>
+
+<ResponseField name="currency" type="string">
+  The currency code for the account
+</ResponseField>
+
+<ResponseField name="balance_id" type="string">
+  The ID of the associated balance
+</ResponseField>
+
+<ResponseField name="identity_id" type="string">
+  The ID of the identity that owns this account
+</ResponseField>
+
+<ResponseField name="ledger_id" type="string">
+  The ID of the ledger this account belongs to
+</ResponseField>
+
+<ResponseField name="created_at" type="string">
+  The timestamp when the account was created (ISO 8601 format)
+</ResponseField>
+
+<ResponseField name="meta_data" type="object">
+  Custom metadata associated with the account
+</ResponseField>
+
+<ResponseField name="balance" type="object">
+  The balance object (when `include=balance` is specified)
+  <Expandable title="Balance Object">
+    <ResponseField name="balance_id" type="string">
+      The unique identifier for the balance
+    </ResponseField>
+    <ResponseField name="balance" type="string">
+      The current balance amount as a string
+    </ResponseField>
+    <ResponseField name="currency" type="string">
+      The currency code
+    </ResponseField>
+    <ResponseField name="credit_balance" type="string">
+      Total credit balance
+    </ResponseField>
+    <ResponseField name="debit_balance" type="string">
+      Total debit balance
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="ledger" type="object">
+  The ledger object (when `include=ledger` is specified)
+  <Expandable title="Ledger Object">
+    <ResponseField name="ledger_id" type="string">
+      The unique identifier for the ledger
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      The ledger name
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="identity" type="object">
+  The identity object (when `include=identity` is specified)
+  <Expandable title="Identity Object">
+    <ResponseField name="identity_id" type="string">
+      The unique identifier for the identity
+    </ResponseField>
+    <ResponseField name="first_name" type="string">
+      First name
+    </ResponseField>
+    <ResponseField name="last_name" type="string">
+      Last name
+    </ResponseField>
+    <ResponseField name="email_address" type="string">
+      Email address
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Example Request
+
+```bash
+curl -X GET "https://api.blnk.io/accounts/acc_789ghi?include=balance&include=ledger" \
+  -H "Authorization: Bearer YOUR_API_KEY"
+```
+
+## Example Response
+
+```json
+{
+  "account_id": "acc_789ghi",
+  "name": "Main Account",
+  "number": "1234567890",
+  "bank_name": "Blnk Bank",
+  "currency": "USD",
+  "balance_id": "bln_321xyz",
+  "identity_id": "idt_123abc",
+  "ledger_id": "ldg_456def",
+  "created_at": "2024-03-04T12:00:00Z",
+  "meta_data": {
+    "account_type": "savings",
+    "branch": "main"
+  },
+  "balance": {
+    "balance_id": "bln_321xyz",
+    "balance": "10000.00",
+    "currency": "USD",
+    "credit_balance": "15000.00",
+    "debit_balance": "5000.00"
+  },
+  "ledger": {
+    "ledger_id": "ldg_456def",
+    "name": "Customer Ledger"
+  }
+}
+```
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+### Common Errors
+
+- **400 Bad Request**: Invalid account ID or query parameters
+- **404 Not Found**: Account not found

@@ -1,0 +1,216 @@
+---
+title: 'Filter Accounts'
+description: 'Filter accounts using JSON request body'
+---
+
+## Endpoint
+
+```
+POST /accounts/filter
+```
+
+Filters accounts using a JSON request body. This endpoint provides more advanced filtering capabilities than the GET endpoint, including complex queries and result counting.
+
+## Request Body
+
+<ParamField body="filters" type="array" required>
+  Array of filter objects to apply. Each filter specifies a field, operator, and value
+  <Expandable title="Filter Object">
+    <ParamField body="field" type="string" required>
+      The field name to filter on (e.g., "currency", "created_at", "bank_name")
+    </ParamField>
+    <ParamField body="operator" type="string" required>
+      The comparison operator. Supported values:
+      - `eq`: Equals
+      - `ne`: Not equals
+      - `gt`: Greater than
+      - `gte`: Greater than or equal
+      - `lt`: Less than
+      - `lte`: Less than or equal
+      - `in`: In array
+      - `like`: Pattern matching
+      - `ilike`: Case-insensitive pattern matching
+    </ParamField>
+    <ParamField body="value" type="any" required>
+      The value to compare against. Type depends on the field
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="limit" type="integer" default="20">
+  The maximum number of accounts to return
+</ParamField>
+
+<ParamField body="offset" type="integer" default="0">
+  The number of accounts to skip
+</ParamField>
+
+<ParamField body="include_count" type="boolean" default="false">
+  Whether to include the total count of matching records in the response
+</ParamField>
+
+## Response
+
+When `include_count` is `false`, returns an array of account objects.
+
+When `include_count` is `true`, returns an object with `data` and `total_count`.
+
+<ResponseField name="data" type="array">
+  Array of account objects matching the filter criteria
+  <Expandable title="Account Object">
+    <ResponseField name="account_id" type="string">
+      The unique identifier for the account
+    </ResponseField>
+    <ResponseField name="name" type="string">
+      The account name
+    </ResponseField>
+    <ResponseField name="number" type="string">
+      The account number
+    </ResponseField>
+    <ResponseField name="bank_name" type="string">
+      The bank or financial institution name
+    </ResponseField>
+    <ResponseField name="currency" type="string">
+      The currency code
+    </ResponseField>
+    <ResponseField name="balance_id" type="string">
+      The ID of the associated balance
+    </ResponseField>
+    <ResponseField name="identity_id" type="string">
+      The ID of the identity that owns this account
+    </ResponseField>
+    <ResponseField name="ledger_id" type="string">
+      The ID of the ledger
+    </ResponseField>
+    <ResponseField name="created_at" type="string">
+      Creation timestamp
+    </ResponseField>
+    <ResponseField name="meta_data" type="object">
+      Custom metadata
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="total_count" type="integer">
+  Total number of accounts matching the filter (only when `include_count: true`)
+</ResponseField>
+
+## Example Request
+
+```json
+{
+  "filters": [
+    {
+      "field": "currency",
+      "operator": "eq",
+      "value": "USD"
+    },
+    {
+      "field": "created_at",
+      "operator": "gte",
+      "value": "2024-01-01"
+    }
+  ],
+  "limit": 20,
+  "offset": 0,
+  "include_count": true
+}
+```
+
+## Example Response (with count)
+
+```json
+{
+  "data": [
+    {
+      "account_id": "acc_789ghi",
+      "name": "Main Account",
+      "number": "1234567890",
+      "bank_name": "Blnk Bank",
+      "currency": "USD",
+      "balance_id": "bln_321xyz",
+      "identity_id": "idt_123abc",
+      "ledger_id": "ldg_456def",
+      "created_at": "2024-03-04T12:00:00Z",
+      "meta_data": {
+        "account_type": "savings"
+      }
+    }
+  ],
+  "total_count": 145
+}
+```
+
+## Example Response (without count)
+
+```json
+[
+  {
+    "account_id": "acc_789ghi",
+    "name": "Main Account",
+    "number": "1234567890",
+    "bank_name": "Blnk Bank",
+    "currency": "USD",
+    "balance_id": "bln_321xyz",
+    "identity_id": "idt_123abc",
+    "ledger_id": "ldg_456def",
+    "created_at": "2024-03-04T12:00:00Z",
+    "meta_data": {
+      "account_type": "savings"
+    }
+  }
+]
+```
+
+## Complex Filter Examples
+
+### Multiple Currency Filter
+
+```json
+{
+  "filters": [
+    {
+      "field": "currency",
+      "operator": "in",
+      "value": ["USD", "EUR", "GBP"]
+    }
+  ],
+  "limit": 50
+}
+```
+
+### Date Range with Pattern Matching
+
+```json
+{
+  "filters": [
+    {
+      "field": "created_at",
+      "operator": "gte",
+      "value": "2024-01-01"
+    },
+    {
+      "field": "created_at",
+      "operator": "lte",
+      "value": "2024-12-31"
+    },
+    {
+      "field": "bank_name",
+      "operator": "ilike",
+      "value": "%main%"
+    }
+  ],
+  "limit": 100,
+  "include_count": true
+}
+```
+
+## Error Responses
+
+<ResponseField name="error" type="string">
+  Error message describing what went wrong
+</ResponseField>
+
+### Common Errors
+
+- **400 Bad Request**: Invalid filter syntax or unsupported operator

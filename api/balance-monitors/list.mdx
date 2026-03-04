@@ -1,0 +1,184 @@
+---
+title: List Balance Monitors
+description: Retrieve all balance monitors in the system
+api: GET /balance-monitors
+---
+
+Retrieve a list of all balance monitors configured in your Blnk instance. This endpoint returns all monitors across all balances.
+
+## Response
+
+Returns an array of balance monitor objects.
+
+<ResponseField name="monitors" type="array">
+  Array of balance monitor objects
+  
+  <Expandable title="Monitor Object">
+    <ResponseField name="monitor_id" type="string">
+      Unique identifier for the balance monitor
+    </ResponseField>
+    
+    <ResponseField name="balance_id" type="string">
+      The ID of the monitored balance
+    </ResponseField>
+    
+    <ResponseField name="condition" type="object">
+      The alert condition configuration
+      
+      <Expandable title="Condition Fields">
+        <ResponseField name="field" type="string">
+          The monitored balance field (balance, debit_balance, credit_balance, etc.)
+        </ResponseField>
+        
+        <ResponseField name="operator" type="string">
+          The comparison operator (`>`, `<`, `>=`, `<=`, `==`, `!=`)
+        </ResponseField>
+        
+        <ResponseField name="value" type="float">
+          The threshold value
+        </ResponseField>
+        
+        <ResponseField name="precision" type="float">
+          The currency precision multiplier
+        </ResponseField>
+        
+        <ResponseField name="precise_value" type="string">
+          The precise internal value as a big integer string
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+    
+    <ResponseField name="description" type="string">
+      Optional description of the monitor
+    </ResponseField>
+    
+    <ResponseField name="created_at" type="string">
+      Timestamp when the monitor was created (ISO 8601 format)
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<RequestExample>
+```bash cURL
+curl --request GET \
+  --url https://api.blnk.io/balance-monitors \
+  --header 'Authorization: Bearer YOUR_API_KEY'
+```
+
+```javascript Node.js
+const response = await fetch(
+  'https://api.blnk.io/balance-monitors',
+  {
+    method: 'GET',
+    headers: {
+      'Authorization': 'Bearer YOUR_API_KEY'
+    }
+  }
+);
+
+const monitors = await response.json();
+console.log(`Found ${monitors.length} monitors`);
+```
+
+```python Python
+import requests
+
+response = requests.get(
+    'https://api.blnk.io/balance-monitors',
+    headers={'Authorization': 'Bearer YOUR_API_KEY'}
+)
+
+monitors = response.json()
+print(f'Found {len(monitors)} monitors')
+```
+
+```go Go
+req, _ := http.NewRequest("GET", 
+    "https://api.blnk.io/balance-monitors", nil)
+req.Header.Add("Authorization", "Bearer YOUR_API_KEY")
+
+client := &http.Client{}
+resp, err := client.Do(req)
+if err != nil {
+    log.Fatal(err)
+}
+defer resp.Body.Close()
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 - Success
+[
+  {
+    "monitor_id": "mon_1234567890",
+    "balance_id": "bln_0987654321",
+    "condition": {
+      "field": "balance",
+      "operator": "<",
+      "value": 100,
+      "precision": 100,
+      "precise_value": "10000"
+    },
+    "description": "Low balance alert",
+    "created_at": "2024-01-15T10:30:00Z"
+  },
+  {
+    "monitor_id": "mon_9876543210",
+    "balance_id": "bln_1234567890",
+    "condition": {
+      "field": "credit_balance",
+      "operator": ">",
+      "value": 10000,
+      "precision": 100,
+      "precise_value": "1000000"
+    },
+    "description": "High credit balance alert",
+    "created_at": "2024-01-15T11:00:00Z"
+  },
+  {
+    "monitor_id": "mon_5555555555",
+    "balance_id": "bln_0987654321",
+    "condition": {
+      "field": "inflight_balance",
+      "operator": ">",
+      "value": 5000,
+      "precision": 100,
+      "precise_value": "500000"
+    },
+    "description": "High pending transactions alert",
+    "created_at": "2024-01-15T12:00:00Z"
+  }
+]
+```
+
+```json 200 - Empty List
+[]
+```
+
+```json 400 - Error
+{
+  "error": "failed to retrieve balance monitors"
+}
+```
+</ResponseExample>
+
+## Use Cases
+
+### Monitor Dashboard
+Build a dashboard showing all active monitoring rules across your system.
+
+### Audit and Compliance
+Retrieve all monitors for compliance reporting and audit trails.
+
+### System Health Checks
+Verify that critical balance monitors are properly configured.
+
+### Bulk Monitor Management
+Retrieve all monitors to perform bulk updates or deletions.
+
+## Notes
+
+- This endpoint returns all monitors without pagination
+- For large systems with many monitors, consider using the balance-specific endpoint
+- Monitors are cached for performance, with a 5-minute TTL
+- The response includes monitors for all balances across all ledgers

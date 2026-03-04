@@ -1,0 +1,287 @@
+---
+title: API Overview
+description: Introduction to the Blnk REST API for ledger and transaction management
+---
+
+## Introduction
+
+The Blnk API is a comprehensive REST API designed for managing ledgers, balances, transactions, and financial operations. Built with high performance and reliability in mind, it provides a complete double-entry accounting system with advanced features like real-time balance monitoring, reconciliation, and search capabilities.
+
+## Base URL
+
+The API runs on a configurable port (default: 5001):
+
+```
+http://localhost:5001
+```
+
+For production deployments, replace `localhost` with your server's domain.
+
+## API Architecture
+
+The Blnk API follows RESTful principles:
+
+- **Resource-based URLs**: Each endpoint represents a specific resource (ledgers, balances, transactions, etc.)
+- **HTTP methods**: Standard methods (GET, POST, PUT, DELETE) for CRUD operations
+- **JSON format**: All requests and responses use JSON
+- **Stateless**: Each request contains all information needed for processing
+
+## Request Format
+
+All API requests must include:
+
+<ParamField header="Content-Type" type="string" required>
+  Set to `application/json` for all requests with body content
+</ParamField>
+
+<ParamField header="X-Blnk-Key" type="string" required>
+  Your API key or master key for authentication (when secure mode is enabled)
+</ParamField>
+
+### Example Request
+
+```bash
+curl -X POST http://localhost:5001/ledgers \
+  -H "Content-Type: application/json" \
+  -H "X-Blnk-Key: your-api-key" \
+  -d '{
+    "name": "Customer Ledger",
+    "meta_data": {
+      "project": "mobile-app"
+    }
+  }'
+```
+
+## Response Format
+
+All API responses are returned in JSON format with appropriate HTTP status codes.
+
+### Success Response
+
+```json
+{
+  "ledger_id": "ldg_1234567890",
+  "name": "Customer Ledger",
+  "created_at": "2024-03-04T10:30:00Z",
+  "meta_data": {
+    "project": "mobile-app"
+  }
+}
+```
+
+### Error Response
+
+Errors return a JSON object with an `error` field:
+
+```json
+{
+  "error": "Invalid request: name is required"
+}
+```
+
+See [Error Reference](/api/errors) for detailed error codes and meanings.
+
+## Rate Limiting
+
+The Blnk API implements rate limiting to ensure fair usage and system stability.
+
+<ParamField query="requests_per_second" type="number" default="5000000">
+  Maximum requests per second allowed
+</ParamField>
+
+<ParamField query="burst" type="number" default="10000000">
+  Maximum burst capacity for handling traffic spikes
+</ParamField>
+
+### Rate Limit Headers
+
+When rate limiting is active, responses include:
+
+- Rate limit information is managed server-side
+- Exceeded limits return HTTP 429 (Too Many Requests)
+- The cleanup interval for rate limit data is 10800 seconds (3 hours) by default
+
+### Configuration
+
+Rate limits can be configured via environment variables:
+
+```bash
+BLNK_RATE_LIMIT_RPS=5000000
+BLNK_RATE_LIMIT_BURST=10000000
+BLNK_RATE_LIMIT_CLEANUP_INTERVAL_SEC=10800
+```
+
+## Pagination
+
+Endpoints that return lists support pagination using query parameters:
+
+<ParamField query="limit" type="integer" default="10">
+  Number of records to return (minimum: 1)
+</ParamField>
+
+<ParamField query="offset" type="integer" default="0">
+  Number of records to skip (minimum: 0)
+</ParamField>
+
+### Example
+
+```bash
+GET /ledgers?limit=20&offset=40
+```
+
+This returns records 41-60 (20 records starting from the 41st).
+
+## Filtering
+
+Many endpoints support advanced filtering through query parameters or request body.
+
+### Query Parameter Filters
+
+Use the format `field_operator=value`:
+
+```bash
+GET /balances?currency_eq=USD&created_at_gte=2024-01-01
+```
+
+Supported operators:
+- `eq`: Equal to
+- `ne`: Not equal to
+- `gt`: Greater than
+- `gte`: Greater than or equal to
+- `lt`: Less than
+- `lte`: Less than or equal to
+- `in`: In list (comma-separated)
+- `ilike`: Case-insensitive pattern match (use `%` as wildcard)
+
+### POST Filter Endpoints
+
+For complex filters, use dedicated filter endpoints:
+
+```bash
+POST /balances/filter
+```
+
+```json
+{
+  "filters": [
+    {"field": "currency", "operator": "eq", "value": "USD"},
+    {"field": "ledger_id", "operator": "in", "values": ["ldg_123", "ldg_456"]}
+  ],
+  "limit": 20,
+  "offset": 0,
+  "include_count": true
+}
+```
+
+## API Resources
+
+The Blnk API provides the following core resources:
+
+### Ledgers
+Manage top-level ledger containers for organizing balances.
+- [Create, read, update ledgers](/ledgers/create-ledger)
+
+### Balances
+Track account balances with multi-currency support and real-time updates.
+- [Create and manage balances](/balances/balance-management)
+- [Balance monitoring](/balances/balance-monitoring)
+
+### Transactions
+Record and process double-entry financial transactions.
+- [Create transactions](/transactions/record-transaction)
+- [Transaction queuing and processing](/transactions/queuing)
+
+### Identities
+Store customer/entity information with tokenization support.
+- [Identity management](/misc/identity)
+
+### Accounts
+Manage account records linked to balances.
+- [Account operations](/accounts/create-account)
+
+### API Keys
+Manage authentication keys with granular permissions.
+- [API key authentication](/api/authentication)
+
+### Additional Features
+- **Search**: Full-text search across resources using Typesense
+- **Reconciliation**: Match and reconcile internal vs external data
+- **Webhooks**: Configure event notifications
+- **Backup**: Database backup to local storage or S3
+
+## Getting Started
+
+### 1. Set Up Authentication
+
+First, configure your master key or create an API key:
+
+```bash
+export BLNK_SERVER_SECRET_KEY="your-master-key"
+```
+
+Or create an API key programmatically (see [Authentication](/api/authentication)).
+
+### 2. Create a Ledger
+
+```bash
+curl -X POST http://localhost:5001/ledgers \
+  -H "Content-Type: application/json" \
+  -H "X-Blnk-Key: your-master-key" \
+  -d '{"name": "Main Ledger"}'
+```
+
+### 3. Create a Balance
+
+```bash
+curl -X POST http://localhost:5001/balances \
+  -H "Content-Type: application/json" \
+  -H "X-Blnk-Key: your-master-key" \
+  -d '{
+    "ledger_id": "ldg_1234567890",
+    "currency": "USD"
+  }'
+```
+
+### 4. Record a Transaction
+
+```bash
+curl -X POST http://localhost:5001/transactions \
+  -H "Content-Type: application/json" \
+  -H "X-Blnk-Key: your-master-key" \
+  -d '{
+    "amount": 10000,
+    "precision": 100,
+    "reference": "ref_123",
+    "currency": "USD",
+    "source": "bln_source_id",
+    "destination": "bln_dest_id"
+  }'
+```
+
+The amount is specified in the smallest currency unit (e.g., cents). The `precision` field (100) indicates the actual amount is $100.00.
+
+## Security
+
+- **Secure Mode**: Enable authentication by setting `BLNK_SERVER_SECURE=true`
+- **TLS/SSL**: Configure SSL for production deployments
+- **API Key Scopes**: Limit access to specific resources and actions
+- **Master Key**: Full access key for administrative operations
+
+See [Authentication](/api/authentication) for detailed security configuration.
+
+## Observability
+
+Blnk provides built-in observability features:
+
+```bash
+BLNK_ENABLE_OBSERVABILITY=true  # Enable OpenTelemetry tracing
+BLNK_ENABLE_TELEMETRY=true      # Enable usage telemetry
+```
+
+Monitoring endpoint runs on port 5004 by default.
+
+## Support
+
+For issues and questions:
+- GitHub: [github.com/blnkfinance/blnk](https://github.com/blnkfinance/blnk)
+- Documentation: Explore the sidebar for detailed endpoint documentation

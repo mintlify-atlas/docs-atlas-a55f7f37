@@ -1,0 +1,233 @@
+{
+  "projectType": "api-service",
+  "projectName": "Blnk",
+  "projectDescription": "Open-source financial ledger and core infrastructure for building fintech products with double-entry accounting.",
+  "theme": "aspen",
+  "primaryColor": "#e4ab04",
+  "lightColor": "#0ca48c",
+  "darkColor": "#d84160",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/ledgers",
+              "concepts/balances",
+              "concepts/transactions",
+              "concepts/identities",
+              "concepts/double-entry-accounting"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/wallet-management",
+              "guides/inflight-transactions",
+              "guides/multi-destination-transactions",
+              "guides/bulk-transactions",
+              "guides/balance-monitoring",
+              "guides/reconciliation",
+              "guides/webhooks",
+              "guides/authentication"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/queuing",
+              "advanced/search",
+              "advanced/tokenization",
+              "advanced/lineage-tracking",
+              "advanced/performance"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/database-setup",
+              "deployment/redis-setup",
+              "deployment/production-checklist"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "api/overview",
+              "api/authentication",
+              "api/errors"
+            ]
+          },
+          {
+            "group": "Ledgers",
+            "pages": [
+              "api/ledgers/create",
+              "api/ledgers/get",
+              "api/ledgers/list",
+              "api/ledgers/update",
+              "api/ledgers/filter"
+            ]
+          },
+          {
+            "group": "Balances",
+            "pages": [
+              "api/balances/create",
+              "api/balances/get",
+              "api/balances/list",
+              "api/balances/get-by-indicator",
+              "api/balances/get-at-time",
+              "api/balances/snapshots",
+              "api/balances/update-identity",
+              "api/balances/lineage",
+              "api/balances/filter"
+            ]
+          },
+          {
+            "group": "Balance Monitors",
+            "pages": [
+              "api/balance-monitors/create",
+              "api/balance-monitors/get",
+              "api/balance-monitors/list",
+              "api/balance-monitors/get-by-balance",
+              "api/balance-monitors/update"
+            ]
+          },
+          {
+            "group": "Transactions",
+            "pages": [
+              "api/transactions/create",
+              "api/transactions/bulk",
+              "api/transactions/get",
+              "api/transactions/list",
+              "api/transactions/get-by-reference",
+              "api/transactions/update-inflight",
+              "api/transactions/refund",
+              "api/transactions/lineage",
+              "api/transactions/filter",
+              "api/transactions/recover"
+            ]
+          },
+          {
+            "group": "Identities",
+            "pages": [
+              "api/identities/create",
+              "api/identities/get",
+              "api/identities/list",
+              "api/identities/update",
+              "api/identities/filter",
+              "api/identities/tokenize-field",
+              "api/identities/detokenize-field",
+              "api/identities/tokenize",
+              "api/identities/detokenize",
+              "api/identities/get-tokenized-fields"
+            ]
+          },
+          {
+            "group": "Accounts",
+            "pages": [
+              "api/accounts/create",
+              "api/accounts/get",
+              "api/accounts/list",
+              "api/accounts/filter"
+            ]
+          },
+          {
+            "group": "Reconciliation",
+            "pages": [
+              "api/reconciliation/upload-external-data",
+              "api/reconciliation/create-matching-rule",
+              "api/reconciliation/start",
+              "api/reconciliation/instant",
+              "api/reconciliation/get"
+            ]
+          },
+          {
+            "group": "Search",
+            "pages": [
+              "api/search/search",
+              "api/search/multi-search",
+              "api/search/reindex",
+              "api/search/get-reindex-progress"
+            ]
+          },
+          {
+            "group": "Webhooks",
+            "pages": [
+              "api/webhooks/register",
+              "api/webhooks/update",
+              "api/webhooks/get",
+              "api/webhooks/list",
+              "api/webhooks/delete"
+            ]
+          },
+          {
+            "group": "API Keys",
+            "pages": [
+              "api/api-keys/create",
+              "api/api-keys/list",
+              "api/api-keys/revoke"
+            ]
+          },
+          {
+            "group": "Metadata",
+            "pages": [
+              "api/metadata/update"
+            ]
+          },
+          {
+            "group": "Backup",
+            "pages": [
+              "api/backup/database",
+              "api/backup/s3"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Double-entry accounting ledger",
+    "Multi-currency support",
+    "Inflight and scheduled transactions",
+    "Balance monitoring and snapshots",
+    "Reconciliation with external data",
+    "Identity management with PII tokenization",
+    "Fund lineage tracking",
+    "Bulk transaction processing",
+    "Webhook notifications",
+    "Search and filtering"
+  ],
+  "publicApiSurface": [
+    "POST /ledgers",
+    "POST /balances",
+    "POST /transactions",
+    "POST /transactions/bulk",
+    "POST /identities",
+    "POST /balance-monitors",
+    "POST /reconciliation/upload",
+    "POST /reconciliation/start",
+    "GET /transactions/:id",
+    "GET /balances/:id",
+    "PUT /transactions/inflight/:txID",
+    "POST /search/:collection",
+    "POST /hooks",
+    "POST /api-keys"
+  ]
+}

@@ -179,25 +179,31 @@ The Blnk API provides the following core resources:
 
 ### Ledgers
 Manage top-level ledger containers for organizing balances.
-- [Create, read, update ledgers](/ledgers/create-ledger)
+- [Create ledgers](/api/ledgers/create)
+- [Get ledger](/api/ledgers/get)
+- [List ledgers](/api/ledgers/list)
 
 ### Balances
 Track account balances with multi-currency support and real-time updates.
-- [Create and manage balances](/balances/balance-management)
-- [Balance monitoring](/balances/balance-monitoring)
+- [Create balance](/api/balances/create)
+- [Get balance](/api/balances/get)
+- [Balance monitoring](/api/balance-monitors/create)
 
 ### Transactions
 Record and process double-entry financial transactions.
-- [Create transactions](/transactions/record-transaction)
-- [Transaction queuing and processing](/transactions/queuing)
+- [Create transaction](/api/transactions/create)
+- [Bulk transactions](/api/transactions/bulk)
+- [Inflight transactions](/api/transactions/update-inflight)
 
 ### Identities
 Store customer/entity information with tokenization support.
-- [Identity management](/misc/identity)
+- [Create identity](/api/identities/create)
+- [Tokenize fields](/api/identities/tokenize-field)
 
 ### Accounts
 Manage account records linked to balances.
-- [Account operations](/accounts/create-account)
+- [Create account](/api/accounts/create)
+- [List accounts](/api/accounts/list)
 
 ### API Keys
 Manage authentication keys with granular permissions.
